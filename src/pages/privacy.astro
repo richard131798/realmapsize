@@ -1,0 +1,69 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const effectiveDate = 'December 1, 2026';
+---
+
+<BaseLayout
+  title={`Privacy Policy | ${SITE.name}`}
+  description={`Privacy Policy for ${SITE.name}: browser-local storage, retention periods, Google Analytics, Microsoft Clarity, advertising disclosures, and data rights.`}
+  hideNextSteps={true}
+>
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm leading-relaxed text-[#5A6572]">
+    <header class="border-b border-[#E4DCCB] pb-5 space-y-2">
+      <span class="rm-badge">Privacy &amp; Data Protection</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">Privacy Policy</h1>
+      <p class="text-xs font-mono-coord text-[#5A6572]">Effective Date: {effectiveDate} · Applies to {SITE.name} ({SITE.domain})</p>
+    </header>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">1. Overview &amp; Controller Contact</h2>
+      <p>
+        {SITE.name} (<strong>{SITE.domain}</strong>) runs all map dragging, Mercator calculations, quiz state, and PNG poster rendering locally inside your browser. This Privacy Policy explains what limited telemetry we collect, how long it is retained, which third-party analytics or ad scripts operate on the site, and how you can exercise your privacy rights. Contact{' '}
+        <a href={`mailto:${SITE.email}`} class="font-semibold text-[#0F3D5E] underline">{SITE.email}</a> for any privacy request.
+      </p>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">2. Scope of Data Collection &amp; Purposes</h2>
+      <ul class="list-disc pl-5 space-y-2">
+        <li><strong>Local Browser State (Never Uploaded):</strong> Your Daily Atlas Duel streak (<code>rm_daily_streak_v1</code>) and Flag Blitz personal best (<code>rm_flag_best_v1</code>) stay strictly inside your device’s <code>localStorage</code>.</li>
+        <li><strong>Operational Telemetry &amp; Usage Analytics:</strong> We record anonymized page views, feature usage events (such as poster exports or quiz completions), referral sources, and browser error reports to maintain reliability and improve cartographic usability.</li>
+        <li><strong>Support Communications:</strong> Emails sent to <a href={`mailto:${SITE.email}`} class="font-semibold text-[#0F3D5E] underline">{SITE.email}</a> are used solely to reply to your inquiry.</li>
+      </ul>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">3. Data Storage &amp; Retention Periods</h2>
+      <ul class="list-disc pl-5 space-y-2">
+        <li><strong>Local Browser Storage:</strong> Retained on your device until you clear site data.</li>
+        <li><strong>First-Party Operational Event Logs:</strong> Raw anonymized event rows stored on Cloudflare D1 are retained for up to <strong>180 days</strong>; aggregated statistics may be retained longer.</li>
+        <li><strong>Third-Party Analytics Retention:</strong> Google Analytics (GA4) retains event data for up to <strong>14 months</strong>, and Microsoft Clarity retains anonymized session recordings for up to <strong>30 days</strong> (heatmaps up to <strong>13 months</strong>).</li>
+        <li><strong>Support Emails:</strong> Retained for up to <strong>24 months</strong> after resolution unless earlier deletion is requested.</li>
+      </ul>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">4. Third-Party Services, Analytics &amp; Advertising</h2>
+      <p>We <strong>never sell or rent</strong> your personal information. Minimal technical data may be processed by vetted service providers:</p>
+      <ul class="list-disc pl-5 space-y-2">
+        <li><strong>Google Analytics (GA4):</strong> Measures aggregated traffic sources and page engagement via cookies and usage telemetry.</li>
+        <li><strong>Microsoft Clarity:</strong> Collects anonymized behavioral heatmaps and session replays (with inputs masked) to fix broken UI interactions.</li>
+        <li><strong>Advertising &amp; Affiliate Partners (incl. Google AdSense):</strong> Third-party ad networks and vetted travel/cartography affiliate partners routed via <code>/api/go</code> may use cookies or referral tokens. Manage personalized Google ads at{' '}
+          <a href="https://adssettings.google.com/" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#0F3D5E] underline">adssettings.google.com</a> or{' '}
+          <a href="https://www.aboutads.info/choices/" target="_blank" rel="noopener noreferrer" class="font-semibold text-[#0F3D5E] underline">aboutads.info</a>.
+        </li>
+        <li><strong>Cloudflare &amp; Resend:</strong> Cloudflare hosts edge pages, Workers, and D1 storage; Resend delivers support emails.</li>
+      </ul>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">5. Your Data Rights (GDPR / UK GDPR / CCPA)</h2>
+      <p>
+        You may request access, correction, deletion, portability, or restriction of any personal data we hold by emailing{' '}
+        <a href={`mailto:${SITE.email}`} class="font-semibold text-[#0F3D5E] underline">{SITE.email}</a> with subject line <em>"Privacy Data Request"</em>. We respond within <strong>14–30 calendar days</strong> at no charge.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

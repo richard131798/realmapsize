@@ -1,0 +1,173 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import ContextualGearStrip from '../../components/ContextualGearStrip.astro';
+import { SITE } from '../../config/site';
+import { CARTOGRAPHY_GUIDES } from '../../data/guides';
+import { COMPARISONS } from '../../data/comparisons';
+
+const canonical = `${SITE.url}/maps/`;
+
+const faqs = [
+  {
+    q: 'What topics do RealMapSize Cartography Guides cover?',
+    a: 'Our editorial guides break down Mercator sec²(latitude) math, why Greenland looks as large as Africa, how major US states compare with European nations, and the true scale of global archipelagos.',
+  },
+  {
+    q: 'Can I test the math from these guides interactively?',
+    a: 'Yes. Every guide embeds a preloaded live 1:1 drag-and-drop map stage so you can verify every percentage and area ratio hands-on.',
+  },
+];
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Cartography Guides', item: canonical },
+  ],
+};
+
+const listLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'RealMapSize Cartography & Map Projection Guides',
+  numberOfItems: CARTOGRAPHY_GUIDES.length,
+  itemListElement: CARTOGRAPHY_GUIDES.map((g, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: g.shortTitle,
+    url: `${SITE.url}/maps/${g.slug}/`,
+  })),
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="Cartography & Mercator Projection Guides | RealMapSize"
+  description="Deep-dive 2026 cartography guides on Mercator distortion math, Greenland vs Africa, US states vs Europe, and true island sizes with live maps."
+  canonical={canonical}
+  pageType="maps-hub"
+  hideNextSteps={true}
+  jsonLd={[listLd, breadcrumbLd, faqLd]}
+>
+  <section class="rm-graticule-bg border-b border-[#E4DCCB] py-8 sm:py-10">
+    <div class="mx-auto max-w-6xl px-3 sm:px-6 space-y-3">
+      <span class="rm-badge">Cartography &amp; Projection Library · 2026 Edition</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">
+        Cartography &amp; Map Scale Guides
+      </h1>
+      <p class="text-sm text-[#5A6572] max-w-3xl leading-relaxed">
+        Understand why flat world maps mislead our intuition after 457 years of cylindrical projections. Every article pairs verified UN area tables with interactive 1:1 drag overlays.
+      </p>
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <input
+          type="search"
+          name="maps_search"
+          data-rm-guide-filter
+          placeholder="Search guides (e.g. Mercator, Greenland, Texas, Island)…"
+          class="w-full sm:w-80 rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] px-3.5 py-2 text-xs sm:text-sm text-[#1A222C] focus:border-[#0F3D5E] focus:outline-none"
+        />
+        <a href="/compare/" class="rm-btn-primary px-4 py-2 text-xs">Open Comparator →</a>
+        <a href="/atlas/" class="rm-btn-secondary px-4 py-2 text-xs">44-Territory Atlas →</a>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot slot="below-tool" />
+
+  <section class="mx-auto max-w-6xl px-3 py-8 sm:px-6 space-y-8">
+    <div class="grid grid-cols-1 md:grid-cols-2 gap-4" data-rm-guides-grid>
+      {CARTOGRAPHY_GUIDES.map((g) => (
+        <article
+          data-rm-guide-card={`${g.shortTitle} ${g.category} ${g.description}`.toLowerCase()}
+          class="rm-card rm-card-hover p-5 flex flex-col justify-between gap-4 transition"
+        >
+          <div class="space-y-2.5">
+            <div class="flex items-center justify-between gap-2">
+              <span class="rm-badge">{g.category}</span>
+              <span class="font-mono-coord text-xs text-[#5A6572]">{g.readMinutes} min read · {g.updated}</span>
+            </div>
+            <h2 class="font-display text-2xl sm:text-3xl text-[#1A222C]">
+              <a href={`/maps/${g.slug}/`} class="hover:text-[#0F3D5E] transition">{g.shortTitle}</a>
+            </h2>
+            <p class="text-sm text-[#5A6572] leading-relaxed">{g.summary}</p>
+          </div>
+          <div class="pt-3 border-t border-[#E4DCCB] flex items-center justify-between">
+            <span class="font-mono-coord text-xs text-[#C84B31] font-semibold">Includes live 1:1 map</span>
+            <a href={`/maps/${g.slug}/`} class="rm-btn-primary px-3.5 py-1.5 text-xs">
+              Read Guide →
+            </a>
+          </div>
+        </article>
+      ))}
+    </div>
+
+    <!-- Dynamic D1 Published Guides Insertion Point -->
+    <!-- DYNAMIC_GUIDES_START --><!-- DYNAMIC_GUIDES_END -->
+
+    <!-- Quick Reference Table -->
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Quick Latitude Distortion Cheat Sheet</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[#E4DCCB] bg-[#F4EDE0] font-mono-coord text-[11px] uppercase text-[#0F3D5E]">
+              <th class="py-2 px-3">Latitude Band</th>
+              <th class="py-2 px-3">Linear Scale sec(φ)</th>
+              <th class="py-2 px-3">Area Stretch sec²(φ)</th>
+              <th class="py-2 px-3">Sample Territories</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E4DCCB]">
+            <tr><td class="py-2 px-3 font-mono-coord">0° – 15°</td><td class="py-2 px-3 font-mono-coord">1.00× – 1.04×</td><td class="py-2 px-3 font-mono-coord text-[#14532D] font-bold">0% – +7%</td><td class="py-2 px-3">Indonesia, Kenya, DR Congo, Brazil</td></tr>
+            <tr><td class="py-2 px-3 font-mono-coord">30° – 40°</td><td class="py-2 px-3 font-mono-coord">1.15× – 1.31×</td><td class="py-2 px-3 font-mono-coord">+33% – +70%</td><td class="py-2 px-3">Texas, California, Japan, Spain, USA</td></tr>
+            <tr><td class="py-2 px-3 font-mono-coord">50° – 60°</td><td class="py-2 px-3 font-mono-coord">1.56× – 2.00×</td><td class="py-2 px-3 font-mono-coord text-[#C84B31] font-bold">+142% – +300%</td><td class="py-2 px-3">Germany, UK, Canada, Sweden</td></tr>
+            <tr><td class="py-2 px-3 font-mono-coord">65° – 75°</td><td class="py-2 px-3 font-mono-coord">2.37× – 3.86×</td><td class="py-2 px-3 font-mono-coord text-[#C84B31] font-bold">+460% – +1,390%</td><td class="py-2 px-3">Alaska, Iceland, Greenland</td></tr>
+          </tbody>
+        </table>
+      </div>
+      <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-[#5A6572] pt-2">
+        <li>Explore {COMPARISONS.length} preloaded duels in <a href="/size/" class="font-semibold text-[#0F3D5E] underline">Size Comparisons</a>.</li>
+        <li>Drill latitude intuition every day in <a href="/daily/" class="font-semibold text-[#0F3D5E] underline">Daily Atlas Duel</a>.</li>
+        <li>Add a live true-size map to your article using our <a href="/embed/" class="font-semibold text-[#0F3D5E] underline">free ?embed=1 widget</a>.</li>
+      </ul>
+    </div>
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Guide Library FAQ</h2>
+      <div class="space-y-2.5">
+        {faqs.map((f) => (
+          <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/70 p-3.5 space-y-1">
+            <h3 class="font-sans text-sm font-bold text-[#1A222C]">{f.q}</h3>
+            <p class="text-xs sm:text-sm text-[#5A6572]">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <ContextualGearStrip lang="en" context="guide" />
+
+  <script is:inline>
+    (function () {
+      var inp = document.querySelector('[data-rm-guide-filter]');
+      if (!inp) return;
+      inp.addEventListener('input', function () {
+        var q = (inp.value || '').trim().toLowerCase();
+        document.querySelectorAll('[data-rm-guide-card]').forEach(function (el) {
+          el.style.display = !q || (el.dataset.rmGuideCard || '').indexOf(q) !== -1 ? '' : 'none';
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

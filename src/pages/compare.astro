@@ -1,0 +1,143 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TrueSizeStage from '../components/TrueSizeStage.astro';
+import AdSlot from '../components/AdSlot.astro';
+import ContextualGearStrip from '../components/ContextualGearStrip.astro';
+import { SITE } from '../config/site';
+import { COMPARISONS } from '../data/comparisons';
+
+const canonical = `${SITE.url}/compare/`;
+const curated = COMPARISONS.slice(0, 15);
+
+const faqs = [
+  {
+    q: 'How many countries can I overlay at the same time?',
+    a: 'You can load 1 to 4 countries, US states, or continental outlines simultaneously, drag each independently across the globe, and rotate any active selection from -180° to +180°.',
+  },
+  {
+    q: 'How do shareable ?compare= links work?',
+    a: 'Click Share ?compare= to copy a direct link such as realmapsize.com/compare/?compare=japan,california. Anyone opening that URL sees those exact territories preloaded immediately.',
+  },
+  {
+    q: 'Are exported PNG posters watermark-free and free to use?',
+    a: 'Yes. Export high-resolution 1080×1080 (1:1) or 1080×1920 (9:16) cartographic posters locally inside your browser for classroom slides, social posts, or presentations at zero cost.',
+  },
+];
+
+const appLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: 'RealMapSize Side-by-Side Country Size Comparator',
+  description: 'Interactive 1:1 Mercator drag-and-drop overlay workbench for 44 countries and US states.',
+  url: canonical,
+  applicationCategory: 'UtilitiesApplication',
+  operatingSystem: 'Any (Browser-Based)',
+  offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USD' },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Comparator', item: canonical },
+  ],
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="Country & US State Size Comparator | RealMapSize"
+  description="Overlay up to 4 countries or US states at 1:1 true scale. Drag across latitudes, rotate -180° to +180°, and export 1080×1920 or 1080×1080 PNG posters."
+  canonical={canonical}
+  pageType="compare"
+  hideNextSteps={true}
+  jsonLd={[appLd, breadcrumbLd, faqLd]}
+>
+  <section class="rm-graticule-bg border-b border-[#E4DCCB] pt-4 pb-6 sm:pt-6 sm:pb-8">
+    <div class="mf-embed-hide mx-auto max-w-6xl px-3 sm:px-6 mb-3 space-y-1.5">
+      <span class="rm-badge">Multi-Territory Overlay Workbench · 100% Browser-Local</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">
+        Side-by-Side True Country Size Comparator
+      </h1>
+      <p class="text-xs sm:text-sm text-[#5A6572] max-w-3xl">
+        Add up to 4 territories, drag them north or south across the Equator to see live cos(φ) rescaling, rotate outlines from -180° to +180°, and export crisp 1080×1080 or 1080×1920 PNG posters.
+      </p>
+    </div>
+
+    <TrueSizeStage
+      lang="en"
+      initialIds={['greenland', 'africa']}
+      initialOverlay={[{ id: 'greenland', lat: 5.0, lon: 20.0, rot: 0 }]}
+    />
+  </section>
+
+  <AdSlot slot="below-tool" />
+
+  <section class="mf-embed-hide mx-auto max-w-6xl px-3 py-8 sm:px-6 space-y-6">
+    <div class="rm-card p-5 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-display text-2xl sm:text-3xl text-[#1A222C]">15 Iconic True-Scale Matchups</h2>
+        <a href="/size/" class="rm-btn-secondary px-3 py-1.5 text-xs">View All {COMPARISONS.length} Pairs →</a>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[#E4DCCB] bg-[#F4EDE0] font-mono-coord text-[11px] uppercase text-[#0F3D5E]">
+              <th class="py-2 px-3">Matchup</th>
+              <th class="py-2 px-3">Larger Area (2026)</th>
+              <th class="py-2 px-3">True Ratio</th>
+              <th class="py-2 px-3">Mercator Shift</th>
+              <th class="py-2 px-3">Full Breakdown</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E4DCCB]">
+            {curated.map((p) => (
+              <tr class="hover:bg-[#FBF7EE]">
+                <td class="py-2 px-3 font-semibold text-[#1A222C]">{p.a.flag} {p.a.shortName} vs {p.b.flag} {p.b.shortName}</td>
+                <td class="py-2 px-3 font-mono-coord">{p.larger.shortName} ({p.larger.areaKm2.toLocaleString('en-US')} km²)</td>
+                <td class="py-2 px-3 font-mono-coord font-bold text-[#14532D]">{p.ratio}× (+{p.pctDiff}%)</td>
+                <td class="py-2 px-3 font-mono-coord text-[#C84B31]">{p.apparentRatioShift}× bias</td>
+                <td class="py-2 px-3"><a href={`/size/${p.slug}/`} class="font-mono-coord text-xs font-bold text-[#0F3D5E] hover:underline">Open →</a></td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Workbench Pro Tips &amp; Math</h2>
+      <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-[#5A6572]">
+        <li>Use the quick-add chips or search box to layer 3 or 4 territories at once (for instance, stack France, Spain, and Germany inside Alaska or DR Congo).</li>
+        <li>Toggle between metric km² and imperial sq mi anytime; poster exports honor your chosen unit automatically.</li>
+        <li>Need an interactive map inside your own blog or school portal? Copy a responsive <a href="/embed/" class="font-semibold text-[#0F3D5E] underline">free ?embed=1 iframe snippet</a> in 10 seconds.</li>
+        <li>Challenge your friends in <a href="/daily/" class="font-semibold text-[#0F3D5E] underline">Daily Atlas Duel</a> or explore our <a href="/maps/" class="font-semibold text-[#0F3D5E] underline">Cartography Guides</a>.</li>
+      </ul>
+    </div>
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Comparator FAQ</h2>
+      <div class="space-y-2.5">
+        {faqs.map((f) => (
+          <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/70 p-3.5 space-y-1">
+            <h3 class="font-sans text-sm font-bold text-[#1A222C]">{f.q}</h3>
+            <p class="text-xs sm:text-sm text-[#5A6572]">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <ContextualGearStrip lang="en" context="comparison" />
+</BaseLayout>

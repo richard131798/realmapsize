@@ -1,0 +1,261 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TrueSizeStage from '../../components/TrueSizeStage.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import ContextualGearStrip from '../../components/ContextualGearStrip.astro';
+import { SITE } from '../../config/site';
+import {
+  CORE_TERRITORIES,
+  TERRITORY_MAP,
+  formatPop,
+  mercatorAreaInflation,
+  mercatorLinearScale,
+  type Territory,
+} from '../../data/territories';
+import { getComparisonsForTerritory, COMPARISONS } from '../../data/comparisons';
+
+export function getStaticPaths() {
+  return CORE_TERRITORIES.map((territory) => ({
+    params: { slug: territory.id },
+    props: { territory },
+  }));
+}
+
+interface Props {
+  territory: Territory;
+}
+
+const { territory: t } = Astro.props;
+const benchmark = TERRITORY_MAP.get(t.benchmarkId) || TERRITORY_MAP.get('usa')!;
+const areaInfl = Number(mercatorAreaInflation(t.lat).toFixed(2));
+const linInfl = Number(mercatorLinearScale(t.lat).toFixed(2));
+const inflPct = Math.round((areaInfl - 1) * 100);
+const density = Math.round(t.population / t.areaKm2);
+const latStr = `${Math.abs(t.lat).toFixed(1)}°${t.lat >= 0 ? 'N' : 'S'}`;
+const lonStr = `${Math.abs(t.lon).toFixed(1)}°${t.lon >= 0 ? 'E' : 'W'}`;
+const earthLandPct = ((t.areaKm2 / 148940000) * 100).toFixed(2);
+const maxAxisKm = Math.max(t.northSouthKm, t.eastWestKm);
+const flightHrs = (maxAxisKm / 800).toFixed(1);
+
+const sortedByArea = CORE_TERRITORIES.slice().sort((a, b) => b.areaKm2 - a.areaKm2);
+const atlasRank = sortedByArea.findIndex((x) => x.id === t.id) + 1;
+const neighbors = sortedByArea
+  .filter((x) => x.id !== t.id)
+  .sort((a, b) => Math.abs(a.areaKm2 - t.areaKm2) - Math.abs(b.areaKm2 - t.areaKm2))
+  .slice(0, 6);
+
+const linkedDuels = getComparisonsForTerritory(t.id).slice(0, 6);
+const fallbackDuels = linkedDuels.length >= 3 ? linkedDuels : COMPARISONS.slice(0, 4);
+
+const benchLarger = t.areaKm2 >= benchmark.areaKm2 ? t : benchmark;
+const benchSmaller = t.areaKm2 >= benchmark.areaKm2 ? benchmark : t;
+const benchRatio = (benchLarger.areaKm2 / benchSmaller.areaKm2).toFixed(2);
+
+const baseTitle = `True Size of ${t.shortName} — Real Area Map | RealMapSize`;
+const safeTitle = baseTitle.length <= 58 ? baseTitle : `True Size of ${t.shortName} — Area Map | RealMapSize`;
+const metaDesc = `${t.name} covers ${t.areaKm2.toLocaleString('en-US')} km² (${t.areaSqMi.toLocaleString('en-US')} sq mi) at ${latStr}, with ${areaInfl}× Mercator area stretch. Drag ${t.shortName} live over any country.`;
+const canonical = `${SITE.url}/territory/${t.id}/`;
+
+const faqs = [
+  {
+    q: `How big is ${t.name} in real life (km² and sq mi)?`,
+    a: `${t.name} covers ${t.areaKm2.toLocaleString('en-US')} km² (${t.areaSqMi.toLocaleString('en-US')} sq mi), representing ${earthLandPct}% of Earth’s total land area and ranking #${atlasRank} among the 44 iconic territories in RealMapSize.`,
+  },
+  {
+    q: `How much does the Mercator projection distort ${t.name}?`,
+    a: `At its ${latStr} centroid latitude, Web Mercator stretches ${t.name} by ${linInfl}× linearly and ${areaInfl}× (+${inflPct}%) in projected area compared with an equatorial landmass of equal size.`,
+  },
+  {
+    q: `What countries or US states are closest in true size to ${t.name}?`,
+    a: `The closest area matches in our 2026 atlas are ${neighbors.slice(0, 3).map((n) => `${n.name} (${n.areaKm2.toLocaleString('en-US')} km²)`).join(', ')}.`,
+  },
+];
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Atlas', item: `${SITE.url}/atlas/` },
+    { '@type': 'ListItem', position: 3, name: t.name, item: canonical },
+  ],
+};
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: `True Size of ${t.name}: Area, Coordinates & Mercator Distortion`,
+  description: metaDesc,
+  url: canonical,
+  image: `${SITE.url}/og-cover.png`,
+  dateModified: '2026-12-01',
+  author: { '@type': 'Organization', name: SITE.name },
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={safeTitle}
+  description={metaDesc}
+  canonical={canonical}
+  pageType="territory"
+  hideNextSteps={true}
+  jsonLd={[articleLd, breadcrumbLd, faqLd]}
+>
+  <section class="rm-graticule-bg border-b border-[#E4DCCB] pt-4 pb-6 sm:pt-6 sm:pb-8">
+    <div class="mx-auto max-w-6xl px-3 sm:px-6 mb-4 space-y-2">
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 font-mono-coord text-[11px] text-[#5A6572]">
+        <a href="/" class="hover:text-[#0F3D5E]">Home</a>
+        <span>/</span>
+        <a href="/atlas/" class="hover:text-[#0F3D5E]">Atlas</a>
+        <span>/</span>
+        <span class="text-[#0F3D5E] font-bold">{t.name}</span>
+      </nav>
+
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rm-badge">{t.continent} · {t.iso}</span>
+        <span class="rm-badge rm-badge-terracotta">Mercator {areaInfl}× (+{inflPct}%)</span>
+        <span class="rm-badge rm-badge-pine">Rank #{atlasRank} of 44</span>
+      </div>
+
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C] leading-tight">
+        {t.flag} True Size of {t.name}
+      </h1>
+      <p class="text-sm text-[#5A6572] max-w-3xl leading-relaxed">
+        {t.fact} Below, {t.name} is preloaded alongside {benchmark.name} ({benchLarger.shortName} is {benchRatio}× larger than {benchSmaller.shortName}). Drag {t.shortName} toward the Equator (0°) or poles to watch real cos(φ) rescaling update every vertex instantly.
+      </p>
+    </div>
+
+    <TrueSizeStage
+      lang="en"
+      initialIds={[t.id, benchmark.id]}
+      initialOverlay={[{ id: t.id, lat: benchmark.lat, lon: benchmark.lon, rot: 0 }]}
+    />
+  </section>
+
+  <AdSlot slot="below-tool" />
+
+  <section class="mx-auto max-w-6xl px-3 py-8 sm:px-6 space-y-6">
+    <!-- Territory Metrics & Closest Area Twins Table -->
+    <div class="rm-card p-5 sm:p-6 space-y-4">
+      <h2 class="font-display text-2xl sm:text-3xl text-[#1A222C]">
+        {t.name} 2026 Cartographic Profile &amp; Area Twins
+      </h2>
+      <p class="text-sm text-[#5A6572] leading-relaxed">
+        Measured across {t.northSouthKm.toLocaleString('en-US')} km north-to-south and {t.eastWestKm.toLocaleString('en-US')} km east-to-west (roughly {flightHrs} hours by commercial jet across its longest {maxAxisKm.toLocaleString('en-US')} km span), {t.name} accounts for {earthLandPct}% of global dry land and supports {formatPop(t.population)} residents, with its capital at {t.capital} ({density} people/km²).
+      </p>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[#E4DCCB] bg-[#F4EDE0] font-mono-coord text-[11px] uppercase text-[#0F3D5E]">
+              <th class="py-2.5 px-3">Territory</th>
+              <th class="py-2.5 px-3">2026 Area (km²)</th>
+              <th class="py-2.5 px-3">Area (sq mi)</th>
+              <th class="py-2.5 px-3">Centroid Lat</th>
+              <th class="py-2.5 px-3">Ratio vs {t.shortName}</th>
+              <th class="py-2.5 px-3">Compare</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E4DCCB]">
+            <tr class="bg-[#EEF4F8]/70 font-semibold">
+              <td class="py-2.5 px-3 text-[#0F3D5E]">{t.flag} {t.name} (Baseline)</td>
+              <td class="py-2.5 px-3 font-mono-coord">{t.areaKm2.toLocaleString('en-US')} km²</td>
+              <td class="py-2.5 px-3 font-mono-coord">{t.areaSqMi.toLocaleString('en-US')} sq mi</td>
+              <td class="py-2.5 px-3 font-mono-coord">{latStr}, {lonStr}</td>
+              <td class="py-2.5 px-3 font-mono-coord">1.00× (0% diff)</td>
+              <td class="py-2.5 px-3 font-mono-coord text-[#0F3D5E]">Active</td>
+            </tr>
+            {neighbors.map((n) => {
+              const r = (n.areaKm2 / t.areaKm2).toFixed(2);
+              const diffPct = Math.round(((n.areaKm2 - t.areaKm2) / t.areaKm2) * 100);
+              const sign = diffPct >= 0 ? '+' : '';
+              return (
+                <tr class="hover:bg-[#FBF7EE]">
+                  <td class="py-2.5 px-3 font-semibold text-[#1A222C]">
+                    <a href={`/territory/${n.id}/`} class="hover:text-[#0F3D5E] hover:underline">
+                      {n.flag} {n.name}
+                    </a>
+                  </td>
+                  <td class="py-2.5 px-3 font-mono-coord">{n.areaKm2.toLocaleString('en-US')} km²</td>
+                  <td class="py-2.5 px-3 font-mono-coord">{n.areaSqMi.toLocaleString('en-US')} sq mi</td>
+                  <td class="py-2.5 px-3 font-mono-coord">{Math.abs(n.lat).toFixed(1)}°{n.lat >= 0 ? 'N' : 'S'}</td>
+                  <td class="py-2.5 px-3 font-mono-coord">{r}× ({sign}{diffPct}%)</td>
+                  <td class="py-2.5 px-3">
+                    <a href={`/compare/?compare=${t.id},${n.id}`} class="font-mono-coord text-xs font-bold text-[#0F3D5E] hover:underline">
+                      Overlay →
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- Key Facts & Linked Duels -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="rm-card p-5 space-y-3">
+        <h2 class="font-display text-2xl text-[#1A222C]">4 Fast Cartographic Facts About {t.shortName}</h2>
+        <ul class="list-disc pl-5 space-y-2 text-xs sm:text-sm text-[#5A6572] leading-relaxed">
+          <li><strong>Verified 2026 area:</strong> {t.areaKm2.toLocaleString('en-US')} km² ({t.areaSqMi.toLocaleString('en-US')} sq mi), equal to {earthLandPct}% of Earth’s dry landmass.</li>
+          <li><strong>Mercator distortion at {latStr}:</strong> linear scale inflates {linInfl}× and total apparent map area inflates {areaInfl}× (+{inflPct}%).</li>
+          <li><strong>Physical span:</strong> {t.northSouthKm.toLocaleString('en-US')} km north-south by {t.eastWestKm.toLocaleString('en-US')} km east-west (~{flightHrs} hours flight across its main axis).</li>
+          <li><strong>Poster &amp; embed ready:</strong> export {t.shortName} vs any territory as a crisp 1080×1080 or 1080×1920 PNG card or free iframe widget.</li>
+        </ul>
+        <div class="pt-2 flex flex-wrap gap-2">
+          <a href={`/compare/?compare=${t.id},${benchmark.id}`} class="rm-btn-primary px-3.5 py-1.5 text-xs">
+            Compare {t.shortName} Live →
+          </a>
+          <a href="/atlas/" class="rm-btn-secondary px-3 py-1.5 text-xs">All 44 Territories →</a>
+          <a href="/daily/" class="rm-btn-secondary px-3 py-1.5 text-xs">Daily Atlas Duel →</a>
+        </div>
+      </div>
+
+      <div class="rm-card p-5 space-y-3">
+        <h2 class="font-display text-2xl text-[#1A222C]">Popular {t.shortName} Size Comparisons</h2>
+        <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+          {fallbackDuels.map((d) => (
+            <a
+              href={`/size/${d.slug}/`}
+              class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE] p-3 hover:border-[#0F3D5E] transition space-y-1"
+            >
+              <div class="flex items-center justify-between text-xs font-bold text-[#1A222C]">
+                <span>{d.a.flag} {d.a.shortName} vs {d.b.shortName}</span>
+                <span class="font-mono-coord text-[#C84B31]">{d.ratio}×</span>
+              </div>
+              <div class="font-mono-coord text-[11px] text-[#5A6572]">
+                {d.larger.shortName} +{d.pctDiff}% larger
+              </div>
+            </a>
+          ))}
+        </div>
+      </div>
+    </div>
+
+    <!-- FAQ -->
+    <div class="rm-card p-5 sm:p-6 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Frequently Asked Questions About {t.name}</h2>
+      <div class="space-y-2.5">
+        {faqs.map((f) => (
+          <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/70 p-4 space-y-1">
+            <h3 class="font-sans text-sm sm:text-base font-bold text-[#1A222C]">{f.q}</h3>
+            <p class="text-xs sm:text-sm text-[#5A6572] leading-relaxed">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <ContextualGearStrip lang="en" context="atlas" />
+</BaseLayout>

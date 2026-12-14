@@ -1,0 +1,262 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import TrueSizeStage from './TrueSizeStage.astro';
+import AdSlot from './AdSlot.astro';
+import ContextualGearStrip from './ContextualGearStrip.astro';
+import { SITE } from '../config/site';
+import {
+  LOCALES,
+  LOCALE_EXTRAS,
+  buildHreflangs,
+  localeHref,
+  getLocalTerritoryName,
+  getLocalTerritoryShortName,
+  formatRatioText,
+  type LocaleCode,
+} from '../data/locales';
+import { TERRITORIES, mercatorAreaInflation, mercatorLinearScale } from '../data/territories';
+import { COMPARISONS } from '../data/comparisons';
+import { CARTOGRAPHY_GUIDES } from '../data/guides';
+import { buildHomeJsonLd } from '../lib/home-schema';
+
+interface Props {
+  lang?: LocaleCode;
+}
+
+const { lang = 'en' } = Astro.props;
+const loc = LOCALES[lang] || LOCALES.en;
+const ex = LOCALE_EXTRAS[lang] || LOCALE_EXTRAS.en;
+const hreflangs = buildHreflangs(SITE.url, '/');
+const canonical = `${SITE.url}${localeHref(lang, '/')}`;
+
+const featuredTableIds = [
+  'greenland', 'russia', 'canada', 'alaska', 'uk', 'germany', 'japan', 'california', 'texas', 'india', 'brazil', 'africa',
+];
+const tableRows = featuredTableIds
+  .map((id) => TERRITORIES.find((t) => t.id === id))
+  .filter((t): t is (typeof TERRITORIES)[number] => Boolean(t))
+  .map((t) => {
+    const areaInfl = mercatorAreaInflation(t.lat);
+    const linInfl = mercatorLinearScale(t.lat);
+    const pct = Math.round((areaInfl - 1) * 100);
+    return {
+      ...t,
+      localName: getLocalTerritoryName(t.id, lang, t.name),
+      areaStr: `${t.areaKm2.toLocaleString('en-US')} km²`,
+      latStr: `${Math.abs(t.lat).toFixed(1)}°${t.lat >= 0 ? 'N' : 'S'}`,
+      distStr: `${areaInfl.toFixed(2)}× (+${pct}% · ${linInfl.toFixed(2)}×)`,
+    };
+  });
+
+const topPairs = COMPARISONS.slice(0, 12).map((p) => {
+  const aShort = getLocalTerritoryShortName(p.a.id, lang, p.a.shortName);
+  const bShort = getLocalTerritoryShortName(p.b.id, lang, p.b.shortName);
+  const largerShort = getLocalTerritoryShortName(p.larger.id, lang, p.larger.shortName);
+  const smallerShort = getLocalTerritoryShortName(p.smaller.id, lang, p.smaller.shortName);
+  return {
+    ...p,
+    aShort,
+    bShort,
+    ratioLine: formatRatioText(ex.ratioTemplate, largerShort, smallerShort, p.ratio),
+  };
+});
+
+const dailyHref = localeHref(lang, '/daily/');
+const flagHref = localeHref(lang, '/flag-quiz/');
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+    ...(lang !== 'en'
+      ? [{ '@type': 'ListItem', position: 2, name: loc.label, item: canonical }]
+      : []),
+  ],
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: loc.home.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const jsonLd = [...buildHomeJsonLd(lang, canonical, loc.home.desc), breadcrumbLd, faqLd];
+---
+
+<BaseLayout
+  title={loc.home.title}
+  description={loc.home.desc}
+  canonical={canonical}
+  lang={lang}
+  langSwitchSubpath="/"
+  hreflangs={hreflangs}
+  pageType="home"
+  hideNextSteps={true}
+  jsonLd={jsonLd}
+>
+  <!-- Compact Cartographic Hero (keeps interactive map + primary controls above 844px mobile fold) -->
+  <section class="rm-graticule-bg border-b border-[#E4DCCB] pt-3 pb-5 sm:pt-5 sm:pb-7" data-mf-track="hero">
+    <div class="mf-embed-hide mx-auto max-w-6xl px-3 sm:px-6 mb-3 flex flex-col sm:flex-row sm:items-end justify-between gap-2">
+      <div class="space-y-1">
+        <span class="rm-badge hidden sm:inline-flex">{loc.home.kicker}</span>
+        <h1 class="font-display text-2xl sm:text-4xl leading-tight text-[#1A222C]">
+          {loc.home.h1}
+        </h1>
+        <p class="text-xs sm:text-sm text-[#5A6572] max-w-2xl">
+          {loc.home.subtitle}
+        </p>
+      </div>
+      <div class="hidden sm:flex items-center gap-2 shrink-0">
+        <a href={dailyHref} class="rm-btn-secondary px-3 py-1.5 text-xs">🧭 {loc.home.ctaDaily}</a>
+        <a href={flagHref} class="rm-btn-secondary px-3 py-1.5 text-xs">🚩 {loc.home.ctaFlags}</a>
+      </div>
+    </div>
+
+    <TrueSizeStage
+      lang={lang}
+      initialIds={['usa', 'japan']}
+      initialOverlay={[{ id: 'japan', lat: 37.5, lon: -77.5, rot: 12 }]}
+    />
+  </section>
+
+  <AdSlot slot="below-tool" />
+
+  <!-- Popular True-Size Duels Grid -->
+  <section class="mf-embed-hide mx-auto max-w-6xl px-3 py-8 sm:px-6 space-y-4">
+    <div class="flex flex-wrap items-end justify-between gap-2">
+      <div>
+        <h2 class="font-display text-2xl sm:text-3xl text-[#1A222C]">{loc.home.popularTitle}</h2>
+        <p class="text-xs sm:text-sm text-[#5A6572] mt-1">{loc.home.popularSub}</p>
+      </div>
+      <div class="flex items-center gap-2">
+        <a href="/compare/" class="rm-btn-primary px-3.5 py-2 text-xs">{loc.home.ctaCompare} →</a>
+        <a href="/size/" class="rm-btn-secondary px-3 py-2 text-xs">{ex.allDuels}</a>
+      </div>
+    </div>
+
+    <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+      {topPairs.map((p) => (
+        <a
+          href={`/size/${p.slug}/`}
+          class="rm-card rm-card-hover p-4 flex flex-col justify-between gap-2 transition"
+        >
+          <div class="flex items-center justify-between gap-2">
+            <span class="text-sm font-bold text-[#1A222C]">
+              {p.a.flag} {p.aShort} vs {p.b.flag} {p.bShort}
+            </span>
+            <span class="rm-badge rm-badge-terracotta">{p.ratio}×</span>
+          </div>
+          <p class="text-xs text-[#5A6572] leading-relaxed line-clamp-2 font-mono-coord">
+            {p.ratioLine} (+{p.pctDiff}% · {p.larger.areaKm2.toLocaleString('en-US')} km² vs {p.smaller.areaKm2.toLocaleString('en-US')} km²)
+          </p>
+        </a>
+      ))}
+    </div>
+  </section>
+
+  <!-- Mercator Distortion Reference Table & Editorial Guide -->
+  <section class="mf-embed-hide mx-auto max-w-6xl px-3 py-6 sm:px-6 space-y-6">
+    <div class="rm-card p-5 sm:p-6 space-y-4">
+      <h2 class="font-display text-2xl sm:text-3xl text-[#1A222C]">{loc.home.guideTitle}</h2>
+      <p class="text-sm leading-relaxed text-[#5A6572]">{loc.home.guideLead}</p>
+
+      <h3 class="font-display text-xl text-[#1A222C] pt-1">{loc.home.tableTitle}</h3>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[#E4DCCB] bg-[#F4EDE0] font-mono-coord text-[11px] uppercase text-[#0F3D5E]">
+              <th class="py-2.5 px-3">{loc.home.colTerritory}</th>
+              <th class="py-2.5 px-3">{loc.home.colArea}</th>
+              <th class="py-2.5 px-3">{loc.home.colLat}</th>
+              <th class="py-2.5 px-3">{loc.home.colDistortion}</th>
+              <th class="py-2.5 px-3">{loc.home.colCompare}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E4DCCB]">
+            {tableRows.map((row) => (
+              <tr class="hover:bg-[#FBF7EE]">
+                <td class="py-2.5 px-3 font-semibold text-[#1A222C]">
+                  {row.kind !== 'continent' ? (
+                    <a href={`/territory/${row.id}/`} class="hover:text-[#0F3D5E] hover:underline">
+                      {row.flag} {row.localName}
+                    </a>
+                  ) : (
+                    <span>{row.flag} {row.localName}</span>
+                  )}
+                </td>
+                <td class="py-2.5 px-3 font-mono-coord text-[#1A222C]">{row.areaStr}</td>
+                <td class="py-2.5 px-3 font-mono-coord text-[#5A6572]">{row.latStr}</td>
+                <td class="py-2.5 px-3 font-mono-coord font-semibold text-[#C84B31]">{row.distStr}</td>
+                <td class="py-2.5 px-3">
+                  <a href={`/compare/?compare=${row.id},${row.benchmarkId}`} class="font-mono-coord text-xs font-bold text-[#0F3D5E] hover:underline">
+                    1:1 →
+                  </a>
+                </td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <!-- How It Works + Guides Link Strip -->
+    <div class="grid grid-cols-1 lg:grid-cols-2 gap-4">
+      <div class="rm-card p-5 space-y-3">
+        <h2 class="font-display text-2xl text-[#1A222C]">{loc.home.howTitle}</h2>
+        <ul class="list-disc pl-5 space-y-2 text-xs sm:text-sm text-[#5A6572] leading-relaxed">
+          {loc.home.howBullets.map((b) => (
+            <li>{b}</li>
+          ))}
+        </ul>
+        <div class="pt-2 flex flex-wrap gap-2">
+          <a href="/atlas/" class="rm-btn-secondary px-3 py-1.5 text-xs">{loc.nav.atlas} (44) →</a>
+          <a href="/embed/" class="rm-btn-secondary px-3 py-1.5 text-xs">{loc.nav.embed} →</a>
+          <a href="/maps/" class="rm-btn-secondary px-3 py-1.5 text-xs">{loc.nav.maps} →</a>
+        </div>
+      </div>
+
+      <div class="rm-card p-5 space-y-3">
+        <h2 class="font-display text-2xl text-[#1A222C]">{ex.guidesHeading}</h2>
+        <div class="space-y-2.5">
+          {CARTOGRAPHY_GUIDES.map((g) => {
+            const locG = ex.guideSummaries[g.slug];
+            return (
+              <a
+                href={`/maps/${g.slug}/`}
+                class="block rounded-lg border border-[#E4DCCB] bg-[#FBF7EE] p-3 hover:border-[#0F3D5E] transition"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="font-semibold text-xs sm:text-sm text-[#1A222C]">{locG ? locG.title : g.shortTitle}</span>
+                  <span class="font-mono-coord text-[10px] text-[#0F3D5E]">{g.readMinutes} {ex.minLabel}</span>
+                </div>
+                <p class="mt-1 text-xs text-[#5A6572] line-clamp-2">{locG ? locG.desc : g.description}</p>
+              </a>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <ContextualGearStrip lang={lang} context="home" />
+
+  <!-- FAQ Section -->
+  <section class="mf-embed-hide mx-auto max-w-6xl px-3 py-6 sm:px-6" data-mf-track="faq">
+    <div class="rm-card p-5 sm:p-6 space-y-4">
+      <h2 class="font-display text-2xl sm:text-3xl text-[#1A222C]">{loc.home.faqTitle}</h2>
+      <div class="space-y-3">
+        {loc.home.faqs.map((f) => (
+          <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/70 p-4 space-y-1.5">
+            <h3 class="font-sans text-sm sm:text-base font-bold text-[#1A222C]">{f.q}</h3>
+            <p class="text-xs sm:text-sm text-[#5A6572] leading-relaxed">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+</BaseLayout>

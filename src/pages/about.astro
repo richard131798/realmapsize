@@ -1,0 +1,67 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const aboutLd = {
+  '@context': 'https://schema.org',
+  '@type': 'AboutPage',
+  name: `About ${SITE.name}`,
+  url: `${SITE.url}/about/`,
+  mainEntity: {
+    '@type': 'Organization',
+    name: SITE.name,
+    url: SITE.url,
+    logo: `${SITE.url}/og-cover.png`,
+    email: SITE.email,
+    description: SITE.description,
+  },
+};
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: 'Home', item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'About', item: `${SITE.url}/about/` },
+  ],
+};
+---
+
+<BaseLayout
+  title={`About ${SITE.name} — Methodology & Data Sources`}
+  description="Learn how RealMapSize computes spherical Mercator true-size overlays locally in your browser using verified UN and World Bank area figures."
+  hideNextSteps={true}
+  jsonLd={[aboutLd, breadcrumbLd]}
+>
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm leading-relaxed text-[#5A6572]">
+    <header class="border-b border-[#E4DCCB] pb-5 space-y-2">
+      <span class="rm-badge">Methodology &amp; Editorial Standards</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">About {SITE.name}</h1>
+      <p class="text-xs font-mono-coord text-[#5A6572]">{SITE.domain} · Browser-Local Cartographic Comparator</p>
+    </header>
+
+    <section class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Our Mission</h2>
+      <p>
+        {SITE.name} is an independent cartographic tool built for educators, travelers, journalists, and geography enthusiasts who want to see the real scale of countries and US states without flat-map distortion. Every drag overlay, rotation, poster export, and daily geography quiz runs 100% inside your browser with zero account signup and zero external map API fees.
+      </p>
+    </section>
+
+    <section class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Cartographic Math &amp; Data Sources</h2>
+      <ul class="list-disc pl-5 space-y-2">
+        <li><strong>Verified 2026 Area Figures:</strong> Country and US state total areas (km² and sq mi) follow published United Nations Statistics Division, World Bank, and US Census Bureau data.</li>
+        <li><strong>Per-Vertex Spherical Rescaling:</strong> Dragging any territory north or south applies real Mercator latitude rescaling using <code class="font-mono-coord text-xs">cos(originLat) / cos(currentLat)</code> per vertex.</li>
+        <li><strong>Equal-Area Poster Export:</strong> Downloaded 1080×1080 and 1080×1920 PNG posters project active outlines onto a shared tangent scale so visual comparisons stay strictly 1:1.</li>
+      </ul>
+    </section>
+
+    <section class="rm-card p-5 space-y-2">
+      <h2 class="font-display text-2xl text-[#1A222C]">Contact &amp; Corrections</h2>
+      <p>
+        Spotted a border detail, translation suggestion, or territory you would like added to our atlas? Email us anytime at{' '}
+        <a href={`mailto:${SITE.email}`} class="font-semibold text-[#0F3D5E] underline">{SITE.email}</a>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

@@ -1,0 +1,198 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import AdSlot from '../components/AdSlot.astro';
+import ContextualGearStrip from '../components/ContextualGearStrip.astro';
+import { SITE } from '../config/site';
+import {
+  CORE_TERRITORIES,
+  formatPop,
+  mercatorAreaInflation,
+  mercatorLinearScale,
+} from '../data/territories';
+
+const sorted = CORE_TERRITORIES.slice().sort((a, b) => b.areaKm2 - a.areaKm2);
+const canonical = `${SITE.url}/atlas/`;
+
+const faqs = [
+  {
+    q: 'How many countries and US states are included in the RealMapSize Atlas?',
+    a: 'The interactive atlas includes 44 iconic countries and US states (including Texas, California, and Alaska) plus Africa and Europe continental overlays for 46 draggable polygons total.',
+  },
+  {
+    q: 'Where do the 2026 land area and population numbers come from?',
+    a: 'Total areas (km² and sq mi) follow verified United Nations Statistics Division, World Bank, and US Census Bureau measurements.',
+  },
+  {
+    q: 'Why do high-latitude countries have huge Mercator Stretch percentages?',
+    a: 'Web Mercator multiplies apparent area by sec²(latitude). At 60°N (Sweden, Alaska, Russia) area inflates by +300% (4×), while at 71.7°N (Greenland) area inflates by +914% (10.1×).',
+  },
+];
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Territory Atlas', item: canonical },
+  ],
+};
+
+const listLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: 'RealMapSize 44-Territory True Area Atlas',
+  numberOfItems: sorted.length,
+  itemListElement: sorted.map((t, i) => ({
+    '@type': 'ListItem',
+    position: i + 1,
+    name: t.name,
+    url: `${SITE.url}/territory/${t.id}/`,
+  })),
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="True-Size Territory Atlas (44 Countries) | RealMapSize"
+  description="Search and sort 44 iconic countries and US states by true 2026 UN land area, population, centroid latitude, and Mercator area inflation percentage."
+  canonical={canonical}
+  pageType="atlas"
+  hideNextSteps={true}
+  jsonLd={[listLd, breadcrumbLd, faqLd]}
+>
+  <section class="rm-graticule-bg border-b border-[#E4DCCB] py-8 sm:py-10">
+    <div class="mx-auto max-w-6xl px-3 sm:px-6 space-y-3">
+      <span class="rm-badge">44 Countries &amp; US States · 2026 Verified UN / Census Data</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">
+        Complete True-Size Territory Atlas
+      </h1>
+      <p class="text-sm text-[#5A6572] max-w-3xl leading-relaxed">
+        Filter all 44 countries and US states by name, continent, or ISO code. Click any row to open its full cartographic profile, or launch a live 1:1 drag-and-drop overlay in our comparator with instant 1080×1920 PNG poster export.
+      </p>
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <input
+          type="search"
+          name="atlas_search"
+          data-rm-atlas-filter
+          placeholder="Search country, US state, capital, or continent…"
+          class="w-full sm:w-80 rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] px-3.5 py-2 text-xs sm:text-sm text-[#1A222C] focus:border-[#0F3D5E] focus:outline-none"
+        />
+        <a href="/compare/" class="rm-btn-primary px-4 py-2 text-xs">Open Live Comparator →</a>
+        <a href="/size/" class="rm-btn-secondary px-4 py-2 text-xs">All 65 Comparisons →</a>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot slot="below-tool" />
+
+  <section class="mx-auto max-w-6xl px-3 py-8 sm:px-6 space-y-6">
+    <div class="rm-card p-4 sm:p-5 space-y-3">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-display text-2xl text-[#1A222C]">True Land Area &amp; Mercator Stretch Index</h2>
+        <span class="font-mono-coord text-xs text-[#5A6572]" data-rm-atlas-count>{sorted.length} territories</span>
+      </div>
+
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[#E4DCCB] bg-[#F4EDE0] font-mono-coord text-[11px] uppercase text-[#0F3D5E]">
+              <th class="py-2.5 px-3">#</th>
+              <th class="py-2.5 px-3">Territory</th>
+              <th class="py-2.5 px-3">Continent</th>
+              <th class="py-2.5 px-3">2026 Area (km²)</th>
+              <th class="py-2.5 px-3">Area (sq mi)</th>
+              <th class="py-2.5 px-3">Population</th>
+              <th class="py-2.5 px-3">Lat</th>
+              <th class="py-2.5 px-3">Mercator Stretch</th>
+              <th class="py-2.5 px-3">Overlay</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E4DCCB]">
+            {sorted.map((t, idx) => {
+              const infl = mercatorAreaInflation(t.lat);
+              const lin = mercatorLinearScale(t.lat);
+              const pct = Math.round((infl - 1) * 100);
+              return (
+                <tr
+                  data-rm-atlas-row={`${t.name} ${t.shortName} ${t.capital} ${t.continent} ${t.iso}`.toLowerCase()}
+                  class="hover:bg-[#FBF7EE]"
+                >
+                  <td class="py-2.5 px-3 font-mono-coord text-[#5A6572]">{idx + 1}</td>
+                  <td class="py-2.5 px-3 font-semibold text-[#1A222C]">
+                    <a href={`/territory/${t.id}/`} class="hover:text-[#0F3D5E] hover:underline">
+                      {t.flag} {t.name}
+                    </a>
+                  </td>
+                  <td class="py-2.5 px-3 text-[#5A6572]">{t.continent}</td>
+                  <td class="py-2.5 px-3 font-mono-coord font-semibold">{t.areaKm2.toLocaleString('en-US')} km²</td>
+                  <td class="py-2.5 px-3 font-mono-coord text-[#5A6572]">{t.areaSqMi.toLocaleString('en-US')} sq mi</td>
+                  <td class="py-2.5 px-3 font-mono-coord text-[#5A6572]">{formatPop(t.population)}</td>
+                  <td class="py-2.5 px-3 font-mono-coord text-[#5A6572]">{Math.abs(t.lat).toFixed(1)}°{t.lat >= 0 ? 'N' : 'S'}</td>
+                  <td class="py-2.5 px-3 font-mono-coord font-semibold text-[#C84B31]">{infl.toFixed(2)}× (+{pct}% · {lin.toFixed(2)}×)</td>
+                  <td class="py-2.5 px-3">
+                    <a href={`/compare/?compare=${t.id},${t.benchmarkId}`} class="font-mono-coord text-xs font-bold text-[#0F3D5E] hover:underline">
+                      1:1 →
+                    </a>
+                  </td>
+                </tr>
+              );
+            })}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <AdSlot slot="in-feed" />
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">How to Read the Atlas Columns</h2>
+      <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-[#5A6572] leading-relaxed">
+        <li><strong>2026 Area (km² &amp; sq mi):</strong> Verified UN, World Bank, and US Census figures covering total land and inland water area.</li>
+        <li><strong>Mercator Stretch:</strong> Shows areal inflation sec²(lat) as both a multiplier and percentage (+0% at the Equator up to +914% in Greenland), followed by linear scale sec(lat).</li>
+        <li><strong>Instant Overlay:</strong> Clicking 1:1 launches our interactive <a href="/compare/" class="font-semibold text-[#0F3D5E] underline">Comparator Workbench</a> preloaded with that territory and its closest famous benchmark.</li>
+        <li><strong>Practice daily:</strong> Test your true-scale intuition in <a href="/daily/" class="font-semibold text-[#0F3D5E] underline">Daily Atlas Duel</a> or <a href="/flag-quiz/" class="font-semibold text-[#0F3D5E] underline">World Flag &amp; Area Blitz</a>.</li>
+      </ul>
+    </div>
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Atlas FAQ</h2>
+      <div class="space-y-2.5">
+        {faqs.map((f) => (
+          <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/70 p-3.5 space-y-1">
+            <h3 class="font-sans text-sm font-bold text-[#1A222C]">{f.q}</h3>
+            <p class="text-xs sm:text-sm text-[#5A6572]">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <ContextualGearStrip lang="en" context="atlas" />
+
+  <script is:inline>
+    (function () {
+      var inp = document.querySelector('[data-rm-atlas-filter]');
+      var cnt = document.querySelector('[data-rm-atlas-count]');
+      if (!inp) return;
+      inp.addEventListener('input', function () {
+        var q = (inp.value || '').trim().toLowerCase();
+        var vis = 0;
+        document.querySelectorAll('[data-rm-atlas-row]').forEach(function (tr) {
+          var ok = !q || (tr.dataset.rmAtlasRow || '').indexOf(q) !== -1;
+          tr.style.display = ok ? '' : 'none';
+          if (ok) vis++;
+        });
+        if (cnt) cnt.textContent = vis + ' territories';
+      });
+    })();
+  </script>
+</BaseLayout>

@@ -1,0 +1,188 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import DailyAtlasQuiz from './DailyAtlasQuiz.astro';
+import AdSlot from './AdSlot.astro';
+import ContextualGearStrip from './ContextualGearStrip.astro';
+import { SITE } from '../config/site';
+import {
+  LOCALES,
+  buildHreflangs,
+  localeHref,
+  getLocalTerritoryShortName,
+  type LocaleCode,
+} from '../data/locales';
+
+interface Props {
+  lang?: LocaleCode;
+}
+
+const { lang = 'en' } = Astro.props;
+const loc = LOCALES[lang] || LOCALES.en;
+const hreflangs = buildHreflangs(SITE.url, '/daily/');
+const canonical = `${SITE.url}${localeHref(lang, '/daily/')}`;
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}${localeHref(lang, '/')}` },
+    { '@type': 'ListItem', position: 2, name: loc.daily.h1, item: canonical },
+  ],
+};
+
+const appLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: loc.daily.h1,
+  description: loc.daily.desc,
+  url: canonical,
+  inLanguage: loc.htmlLang,
+  applicationCategory: 'GameApplication',
+  operatingSystem: 'Any (Browser-Based)',
+  offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USD' },
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: loc.daily.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const dailyMeta: Record<LocaleCode, { lead: string; cols: [string, string, string, string] }> = {
+  en: {
+    lead: 'Every UTC midnight (24 hours per cycle, 365 days per year in 2026), RealMapSize draws 5 deterministic cartography puzzles from our 44-territory UN dataset. Silhouettes are width-corrected by cos(latitude) so you see genuine 1:1 proportions rather than distorted classroom projections, and every friend challenge URL encodes a verified 0 to 100 score.',
+    cols: ['Pair', '2026 Verified Area', 'True Winner', 'Mercator Inflation %'],
+  },
+  es: {
+    lead: 'Cada medianoche UTC (ciclos de 24 horas y 365 días en 2026), RealMapSize genera 5 rondas idénticas con nuestro conjunto oficial de 44 territorios de la ONU. Las siluetas corrigen su anchura por cos(latitud) a escala 1:1 y cada enlace de reto incluye una marca verificada de 0 a 100 puntos.',
+    cols: ['Duelo', 'Área Verificada 2026', 'Ganador Real', 'Inflación Mercator %'],
+  },
+  pt: {
+    lead: 'A cada meia-noite UTC (ciclos de 24 horas em 2026), o RealMapSize sorteia 5 rodadas determinísticas com base em 44 territórios verificados pela ONU. As silhuetas usam correção cos(latitude) 1:1 e os links de desafio registram pontuações de 0 a 100.',
+    cols: ['Duelo', 'Área Verificada 2026', 'Maior Real', 'Inflação Mercator %'],
+  },
+  ja: {
+    lead: '毎日 00:00 UTC（24時間周期・2026年国連データ準拠）に全44地域から5問が世界共通で生成されます。シルエットは cos(緯度) で1:1補正されており、0〜100点のスコア付き対戦リンクを友達に共有できます。',
+    cols: ['対戦カード', '2026年実測面積', '実際の勝者', 'メルカトル膨張 %'],
+  },
+  de: {
+    lead: 'Jeden Tag um 00:00 UTC (24-Stunden-Zyklus, UN-Daten 2026) wählt RealMapSize 5 einheitliche Runden aus 44 Gebieten. Alle Umrisse werden per cos(Breitengrad) auf 1:1 korrigiert; Duell-Links speichern Scores von 0 bis 100.',
+    cols: ['Duell', 'Fläche (UN 2026)', 'Echter Sieger', 'Mercator-Dehnung %'],
+  },
+  fr: {
+    lead: 'Chaque minuit UTC (cycle de 24 heures, données ONU 2026), RealMapSize tire 5 manches identiques parmi 44 territoires. Chaque silhouette applique la correction cos(latitude) 1:1 et les liens de défi encodent un score de 0 à 100.',
+    cols: ['Duel', 'Surface ONU 2026', 'Vrai Vainqueur', 'Gonflement Mercator %'],
+  },
+  ko: {
+    lead: '매일 00:00 UTC(24시간 주기, 2026년 UN 공식 통계 기준)마다 전 세계 동일한 5라운드 문제가 출제됩니다. 모든 국가 윤곽선은 cos(위도) 보정으로 1:1 실제 비율을 유지하며 0~100점 친구 대결 링크를 생성합니다.',
+    cols: ['대결 조합', '2026 공식 면적', '실제 더 큰 지역', '메르카토르 과장 %'],
+  },
+  zh: {
+    lead: '每天 00:00 UTC（24 小时周期，采用 2026 联合国官方数据），RealMapSize 都会从 44 个地区中为全球玩家生成相同的 5 轮挑战。所有版图轮廓均按 cos(纬度) 1:1 去除变形，并支持 0 至 100 分好友对战链接。',
+    cols: ['对决组合', '2026 官方面积', '真实更大', '墨卡托放大 %'],
+  },
+};
+const dm = dailyMeta[lang] || dailyMeta.en;
+const ln = (id: string, fb: string) => getLocalTerritoryShortName(id, lang, fb);
+
+const trapRows = [
+  [`${ln('greenland', 'Greenland')} vs ${ln('dr-congo', 'DR Congo')}`, '2,166,086 km² vs 2,344,858 km²', `${ln('dr-congo', 'DR Congo')} (+8%)`, '71.7°N (+914%) vs 4.0°S (+1%)'],
+  [`${ln('japan', 'Japan')} vs ${ln('california', 'California')}`, '377,975 km² vs 423,970 km²', `${ln('california', 'California')} (+12%)`, '36.2°N (+54%) vs 37.2°N (+58%)'],
+  [`${ln('madagascar', 'Madagascar')} vs ${ln('france', 'France')}`, '587,041 km² vs 551,695 km²', `${ln('madagascar', 'Madagascar')} (+6%)`, '18.8°S (+12%) vs 46.6°N (+112%)'],
+  [`${ln('norway', 'Norway')} vs ${ln('japan', 'Japan')}`, '385,207 km² vs 377,975 km²', `${ln('norway', 'Norway')} (+2%)`, '64.5°N (+439%) vs 36.2°N (+54%)'],
+  [`${ln('saudi-arabia', 'Saudi Arabia')} vs ${ln('greenland', 'Greenland')}`, '2,149,690 km² vs 2,166,086 km²', `${ln('greenland', 'Greenland')} (+1%)`, '23.9°N (+19%) vs 71.7°N (+914%)'],
+  [`${ln('uk', 'UK')} vs ${ln('new-zealand', 'New Zealand')}`, '243,610 km² vs 268,021 km²', `${ln('new-zealand', 'New Zealand')} (+10%)`, '54.4°N (+195%) vs 41.5°S (+78%)'],
+];
+---
+
+<BaseLayout
+  title={loc.daily.title}
+  description={loc.daily.desc}
+  canonical={canonical}
+  ogImage={`${SITE.url}/og/og-daily.png`}
+  lang={lang}
+  langSwitchSubpath="/daily/"
+  hreflangs={hreflangs}
+  pageType="daily"
+  hideNextSteps={true}
+  jsonLd={[appLd, breadcrumbLd, faqLd]}
+>
+  <section class="rm-graticule-bg border-b border-[#E4DCCB] py-5 sm:py-8">
+    <div class="mx-auto max-w-4xl px-3 sm:px-6 mb-4 text-center space-y-1.5">
+      <span class="rm-badge rm-badge-terracotta">{loc.daily.kicker}</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">{loc.daily.h1}</h1>
+      <p class="text-xs sm:text-sm text-[#5A6572] max-w-2xl mx-auto">{loc.daily.subtitle}</p>
+    </div>
+
+    <DailyAtlasQuiz lang={lang} />
+  </section>
+
+  <AdSlot slot="post-result" />
+
+  <section class="mx-auto max-w-4xl px-3 py-7 sm:px-6 space-y-6">
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">{loc.daily.guideTitle}</h2>
+      <p class="text-[11px] font-mono-coord text-[#0F3D5E]">
+        2026 Daily Challenge · 24 hours reset · 5 rounds · +914% Greenland Mercator distortion · $0 free
+      </p>
+      <p class="text-xs sm:text-sm text-[#5A6572] leading-relaxed">
+        {dm.lead}
+      </p>
+      <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-[#5A6572]">
+        {loc.daily.guideBullets.map((b) => (
+          <li>{b}</li>
+        ))}
+      </ul>
+      <div class="pt-2 flex flex-wrap gap-2">
+        <a href="/compare/" class="rm-btn-primary px-3.5 py-1.5 text-xs">{loc.nav.compare} →</a>
+        <a href={localeHref(lang, '/flag-quiz/')} class="rm-btn-secondary px-3.5 py-1.5 text-xs">{loc.nav.flagQuiz} →</a>
+        <a href="/atlas/" class="rm-btn-secondary px-3.5 py-1.5 text-xs">{loc.nav.atlas} →</a>
+        <a href="/maps/mercator-projection-distortion-math/" class="rm-btn-secondary px-3.5 py-1.5 text-xs">{loc.nav.maps} →</a>
+      </div>
+    </div>
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">{loc.daily.tableTitle}</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[#E4DCCB] bg-[#F4EDE0] font-mono-coord text-[11px] uppercase text-[#0F3D5E]">
+              <th class="py-2 px-3">{dm.cols[0]}</th>
+              <th class="py-2 px-3">{dm.cols[1]}</th>
+              <th class="py-2 px-3">{dm.cols[2]}</th>
+              <th class="py-2 px-3">{dm.cols[3]}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E4DCCB]">
+            {trapRows.map((r) => (
+              <tr>
+                <td class="py-2 px-3 font-semibold text-[#1A222C]">{r[0]}</td>
+                <td class="py-2 px-3 font-mono-coord text-[#5A6572]">{r[1]}</td>
+                <td class="py-2 px-3 font-mono-coord font-bold text-[#14532D]">{r[2]}</td>
+                <td class="py-2 px-3 font-mono-coord text-[#C84B31]">{r[3]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">{loc.daily.faqTitle}</h2>
+      <div class="space-y-2.5">
+        {loc.daily.faqs.map((f) => (
+          <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/70 p-3.5 space-y-1">
+            <h3 class="font-sans text-sm font-bold text-[#1A222C]">{f.q}</h3>
+            <p class="text-xs sm:text-sm text-[#5A6572] leading-relaxed">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <ContextualGearStrip lang={lang} context="daily" />
+</BaseLayout>

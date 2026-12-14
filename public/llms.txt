@@ -1,0 +1,28 @@
+# RealMapSize
+
+> RealMapSize — True Country Size Map, Mercator Distortion Comparator & Daily Geography Quiz
+
+## Key Pages
+- [Home & True-Size Stage](https://realmapsize.com/): Interactive 1:1 country and US state drag-and-drop overlay map
+- [Side-by-Side Comparator](https://realmapsize.com/compare/): Launch custom multi-territory size overlays and export 9:16 / 1:1 PNG posters
+- [Complete Territory Atlas](https://realmapsize.com/atlas/): Searchable directory of 44 countries & US states with UN land area and Mercator distortion metrics
+- [All 65 Size Comparisons](https://realmapsize.com/size/): Preloaded visual duels such as Japan vs California, Greenland vs Africa, and Texas vs Europe
+- [Daily Atlas Duel](https://realmapsize.com/daily/): Daily 5-round UTC-seeded country outline & true-area quiz with Wordle scorecard
+- [World Flag & Area Blitz](https://realmapsize.com/flag-quiz/): Interactive flag and true land-area rapid-fire challenge
+- [Cartography & Projection Guides](https://realmapsize.com/maps/): Deep-dive guides on Mercator distortion math, island sizes, and US state vs Europe scale
+- [Free Map Embed Widget](https://realmapsize.com/embed/): Free `?embed=1` iframe builder for classrooms, blogs, and geography articles
+- [About](https://realmapsize.com/about/): Cartographic methodology, UN/World Bank data sources, and contact
+- [Privacy](https://realmapsize.com/privacy/): Privacy and cookie policy
+- [Terms](https://realmapsize.com/terms/): Terms of service
+- [Disclosure & Refund Policy](https://realmapsize.com/refund/): Reader-supported affiliate and ad disclosure
+
+## Localized Editions (8 Languages)
+- [English](https://realmapsize.com/) · [Español](https://realmapsize.com/es/) · [Português](https://realmapsize.com/pt/) · [日本語](https://realmapsize.com/ja/) · [Deutsch](https://realmapsize.com/de/) · [Français](https://realmapsize.com/fr/) · [한국어](https://realmapsize.com/ko/) · [简体中文](https://realmapsize.com/zh/)
+
+## Agentic & MCP Discovery
+- [AI Catalog (ARD 1.0)](https://realmapsize.com/.well-known/ai-catalog.json): Machine-readable catalog of read-only MCP resources
+- [MCP Server Card](https://realmapsize.com/mcp/server-card): Tool schemas (`compare_country_sizes`, `calc_mercator_distortion`, `lookup_territory_area`)
+- [Read-Only MCP Endpoint](https://realmapsize.com/mcp): JSON-RPC 2.0 Streamable HTTP endpoint (`tools/list`, `tools/call`)
+
+## Contact
+- Email: atlas@realmapsize.com

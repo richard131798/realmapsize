@@ -1,0 +1,404 @@
+---
+import { CORE_TERRITORIES } from '../data/territories';
+import {
+  LOCALES,
+  LOCALE_EXTRAS,
+  getLocalTerritoryName,
+  getLocalTerritoryShortName,
+  type LocaleCode,
+} from '../data/locales';
+
+interface Props {
+  lang?: LocaleCode;
+}
+
+const { lang = 'en' } = Astro.props;
+const loc = LOCALES[lang] || LOCALES.en;
+const extra = LOCALE_EXTRAS[lang] || LOCALE_EXTRAS.en;
+const compareBase = lang === 'en' ? '/compare/' : `/${lang}/`;
+
+const blitzPool = CORE_TERRITORIES.map((t) => ({
+  id: t.id,
+  name: getLocalTerritoryName(t.id, lang, t.name),
+  shortName: getLocalTerritoryShortName(t.id, lang, t.shortName),
+  kind: t.kind,
+  flag: t.flag,
+  capital: t.capital,
+  continent: t.continent,
+  areaKm2: t.areaKm2,
+  lat: t.lat,
+  benchmarkId: t.benchmarkId,
+  fact: t.fact,
+}));
+---
+
+<section
+  class="mx-auto max-w-4xl px-3 sm:px-6"
+  data-mf-track="flag-area-quiz"
+  data-rm-blitz
+>
+  <div class="rm-card overflow-hidden">
+    <!-- Mode Selector & HUD -->
+    <div class="border-b border-[#E4DCCB] bg-[#F4EDE0]/70 px-4 py-3 space-y-2.5">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5">
+          <button type="button" data-rm-mode="mixed" class="rm-btn-primary px-3 py-1 text-xs">{loc.flags.modeMixed}</button>
+          <button type="button" data-rm-mode="flags" class="rm-btn-secondary px-3 py-1 text-xs">{loc.flags.modeFlags}</button>
+          <button type="button" data-rm-mode="area" class="rm-btn-secondary px-3 py-1 text-xs">{loc.flags.modeArea}</button>
+        </div>
+        <div class="flex items-center gap-3 font-mono-coord text-xs font-bold">
+          <span class="text-[#0F3D5E]">{loc.flags.round} <span data-rm-b-round>1</span>/10</span>
+          <span class="text-[#C84B31]">🔥 {loc.flags.streak}: <span data-rm-b-streak>0</span></span>
+          <span class="text-[#14532D]">🏆 {loc.flags.best}: <span data-rm-b-best>0</span>/10</span>
+        </div>
+      </div>
+    </div>
+
+    <!-- Active Question Area -->
+    <div class="p-4 sm:p-6 space-y-4" data-rm-b-play>
+      <p data-rm-b-prompt class="text-center text-sm sm:text-base font-bold text-[#1A222C]">
+        {loc.flags.questionFlag}
+      </p>
+
+      <!-- Flag Card -->
+      <div data-rm-b-flag-box class="mx-auto max-w-sm rounded-xl border border-[#E4DCCB] bg-[#FBF7EE] p-5 text-center space-y-1.5">
+        <div data-rm-b-flag class="text-6xl leading-none">🇯🇵</div>
+        <div data-rm-b-meta class="font-mono-coord text-xs font-bold text-[#5A6572]"></div>
+      </div>
+
+      <!-- Options Grid (2 cols for Area, 2x2 for Flags) -->
+      <div data-rm-b-opts class="grid grid-cols-1 sm:grid-cols-2 gap-2.5"></div>
+
+      <!-- Feedback -->
+      <div data-rm-b-fb class="hidden rounded-lg border border-[#E4DCCB] bg-[#F4EDE0] p-3.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span data-rm-b-fb-status class="font-mono-coord text-xs font-bold uppercase"></span>
+          <div class="flex items-center gap-2">
+            <a
+              href={compareBase}
+              data-rm-b-compare
+              class="rm-btn-secondary px-2.5 py-1.5 text-[11px] whitespace-nowrap"
+            >
+              {extra.compareOnMap}
+            </a>
+            <button type="button" data-rm-b-next class="rm-btn-primary px-4 py-1.5 text-xs whitespace-nowrap">
+              {loc.flags.next}
+            </button>
+          </div>
+        </div>
+        <p data-rm-b-fb-fact class="text-xs sm:text-sm text-[#1A222C] leading-relaxed"></p>
+      </div>
+    </div>
+
+    <!-- Finish Screen -->
+    <div data-rm-b-done class="hidden p-6 text-center space-y-4">
+      <div class="font-display text-4xl sm:text-5xl text-[#1A222C]">
+        <span data-rm-b-final>0</span> / 10
+      </div>
+      <div data-rm-b-emojis class="text-xl tracking-wider"></div>
+      <div class="flex flex-wrap items-center justify-center gap-2.5">
+        <button type="button" data-rm-b-again class="rm-btn-primary px-4 py-2 text-xs">
+          ↻ {loc.flags.playAgain}
+        </button>
+        <button type="button" data-rm-b-share class="rm-btn-terracotta px-4 py-2 text-xs">
+          📋 {loc.flags.shareResult}
+        </button>
+        <a href={compareBase} class="rm-btn-secondary px-4 py-2 text-xs">
+          {loc.flags.openComparator}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script is:inline define:vars={{ blitzPool, flagCopy: loc.flags, extraCopy: extra, quizLang: lang }}>
+  (function () {
+    var root = document.querySelector('[data-rm-blitz]');
+    if (!root || root.dataset.booted) return;
+    root.dataset.booted = '1';
+
+    var BEST_KEY = 'rm_flag_best_v1';
+    var compareBase = quizLang === 'en' ? '/compare/' : '/' + quizLang + '/';
+    function localContinent(c) {
+      return (extraCopy.continents && extraCopy.continents[c]) || c;
+    }
+    var countryPool = blitzPool.filter(function (t) { return t.kind === 'country'; });
+    var mode = 'mixed';
+    var questions = [];
+    var idx = 0;
+    var score = 0;
+    var streak = 0;
+    var history = [];
+    var answered = false;
+
+    var roundEl = root.querySelector('[data-rm-b-round]');
+    var streakEl = root.querySelector('[data-rm-b-streak]');
+    var bestEl = root.querySelector('[data-rm-b-best]');
+    var promptEl = root.querySelector('[data-rm-b-prompt]');
+    var flagBox = root.querySelector('[data-rm-b-flag-box]');
+    var flagEl = root.querySelector('[data-rm-b-flag]');
+    var metaEl = root.querySelector('[data-rm-b-meta]');
+    var optsEl = root.querySelector('[data-rm-b-opts]');
+    var fbEl = root.querySelector('[data-rm-b-fb]');
+    var fbStatus = root.querySelector('[data-rm-b-fb-status]');
+    var fbFact = root.querySelector('[data-rm-b-fb-fact]');
+    var fbCompare = root.querySelector('[data-rm-b-compare]');
+    var nextBtn = root.querySelector('[data-rm-b-next]');
+    var playArea = root.querySelector('[data-rm-b-play]');
+    var doneArea = root.querySelector('[data-rm-b-done]');
+
+    function getBest() {
+      try { return Number(localStorage.getItem(BEST_KEY) || 0); } catch (e) { return 0; }
+    }
+    function setBest(v) {
+      if (v > getBest()) {
+        try { localStorage.setItem(BEST_KEY, String(v)); } catch (e) {}
+      }
+      bestEl.textContent = String(getBest());
+    }
+    bestEl.textContent = String(getBest());
+
+    function shuf(arr) {
+      var a = arr.slice();
+      for (var i = a.length - 1; i > 0; i--) {
+        var j = Math.floor(Math.random() * (i + 1));
+        var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+      }
+      return a;
+    }
+
+    function fmtAreaCompare(big, small, ratio) {
+      return extraCopy.areaCompareTemplate
+        .replace(/\{big\}/g, big.name)
+        .replace(/\{small\}/g, small.name)
+        .replace(/\{bigArea\}/g, Math.round(big.areaKm2).toLocaleString('en-US') + ' km²')
+        .replace(/\{smallArea\}/g, Math.round(small.areaKm2).toLocaleString('en-US') + ' km²')
+        .replace(/\{r\}/g, ratio);
+    }
+
+    function pairKey(aId, bId) {
+      return aId < bId ? aId + '|' + bId : bId + '|' + aId;
+    }
+
+    function startQuiz() {
+      idx = 0; score = 0; streak = 0; history = [];
+      playArea.classList.remove('hidden');
+      doneArea.classList.add('hidden');
+      var shuffledCountries = shuf(countryPool);
+      var shuffledAll = shuf(blitzPool);
+      var usedFlags = {};
+      var usedPairs = {};
+      var flagCursor = 0;
+      var areaCursor = 0;
+      questions = [];
+
+      // Pre-build unique close-ratio area pairs so all 10 rounds are 100% deduplicated
+      var closePairs = [];
+      for (var i = 0; i < shuffledAll.length; i++) {
+        for (var j = i + 1; j < shuffledAll.length; j++) {
+          var t1 = shuffledAll[i], t2 = shuffledAll[j];
+          var r = Math.max(t1.areaKm2, t2.areaKm2) / Math.min(t1.areaKm2, t2.areaKm2);
+          if (r >= 1.05 && r <= 3.0) closePairs.push([t1, t2]);
+        }
+      }
+      closePairs = shuf(closePairs);
+
+      for (var q = 0; q < 10; q++) {
+        var qType = mode === 'flags' ? 'flag' : mode === 'area' ? 'area' : (q % 2 === 0 ? 'flag' : 'area');
+        if (qType === 'flag') {
+          var target = shuffledCountries[flagCursor % shuffledCountries.length];
+          while (usedFlags[target.id] && flagCursor < shuffledCountries.length * 2) {
+            flagCursor++;
+            target = shuffledCountries[flagCursor % shuffledCountries.length];
+          }
+          flagCursor++;
+          usedFlags[target.id] = true;
+          var wrong = shuf(countryPool.filter(function (x) { return x.id !== target.id; })).slice(0, 3);
+          questions.push({ type: 'flag', target: target, options: shuf([target].concat(wrong)) });
+        } else {
+          var chosen = null;
+          while (areaCursor < closePairs.length) {
+            var cand = closePairs[areaCursor++];
+            var pk = pairKey(cand[0].id, cand[1].id);
+            if (!usedPairs[pk]) {
+              usedPairs[pk] = true;
+              chosen = cand;
+              break;
+            }
+          }
+          if (!chosen) {
+            var fa = shuffledAll[(q * 2) % shuffledAll.length];
+            var fb = shuffledAll[(q * 2 + 1) % shuffledAll.length];
+            chosen = [fa, fb];
+          }
+          questions.push({ type: 'area', pair: shuf(chosen) });
+        }
+      }
+      renderQ();
+    }
+
+    function renderQ() {
+      answered = false;
+      fbEl.classList.add('hidden');
+      roundEl.textContent = String(idx + 1);
+      streakEl.textContent = String(streak);
+      optsEl.innerHTML = '';
+
+      var q = questions[idx];
+      if (q.type === 'flag') {
+        promptEl.textContent = flagCopy.questionFlag;
+        flagBox.classList.remove('hidden');
+        flagEl.textContent = q.target.flag;
+        metaEl.textContent = q.target.capital + ' · ' + localContinent(q.target.continent);
+        var flagBtns = [];
+        q.options.forEach(function (opt) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.optId = opt.id;
+          btn.className = 'rounded-lg border-2 border-[#E4DCCB] bg-[#FBF7EE] px-4 py-3 text-left text-sm font-semibold text-[#1A222C] hover:border-[#0F3D5E] hover:bg-[#EEF4F8] transition';
+          btn.textContent = opt.name;
+          btn.addEventListener('click', function () {
+            if (answered) return;
+            answered = true;
+            var ok = opt.id === q.target.id;
+            btn.className = ok
+              ? 'rounded-lg border-2 border-[#14532D] bg-[#ECF5EE] px-4 py-3 text-left text-sm font-bold text-[#14532D]'
+              : 'rounded-lg border-2 border-[#C84B31] bg-[#FDF1ED] px-4 py-3 text-left text-sm font-bold text-[#C84B31]';
+            if (!ok) {
+              flagBtns.forEach(function (fb) {
+                if (fb.dataset.optId === q.target.id) {
+                  fb.className = 'rounded-lg border-2 border-[#14532D] bg-[#ECF5EE] px-4 py-3 text-left text-sm font-bold text-[#14532D]';
+                }
+              });
+            }
+            var latStr = Math.abs(q.target.lat).toFixed(1) + '°' + (q.target.lat >= 0 ? 'N' : 'S');
+            var factMsg = quizLang === 'en'
+              ? q.target.flag + ' ' + q.target.name + ' (' + Math.round(q.target.areaKm2).toLocaleString('en-US') + ' km²) — ' + q.target.fact
+              : q.target.flag + ' ' + q.target.name + ' · ' + Math.round(q.target.areaKm2).toLocaleString('en-US') + ' km² (' + latStr + ')';
+            recordAnswer(ok, factMsg, compareBase + '?compare=' + q.target.id + ',' + q.target.benchmarkId);
+          });
+          flagBtns.push(btn);
+          optsEl.appendChild(btn);
+        });
+      } else {
+        promptEl.textContent = flagCopy.questionArea;
+        flagBox.classList.add('hidden');
+        var areaBtns = [];
+        q.pair.forEach(function (item, j) {
+          var other = q.pair[1 - j];
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.areaIdx = String(j);
+          btn.className = 'rounded-xl border-2 border-[#E4DCCB] bg-[#FBF7EE] p-4 text-left hover:border-[#0F3D5E] transition space-y-1.5';
+          btn.innerHTML =
+            '<div class="flex items-center justify-between"><span class="text-3xl">' + item.flag + '</span><span class="rm-badge">' + Math.abs(item.lat).toFixed(1) + '°' + (item.lat >= 0 ? 'N' : 'S') + '</span></div>' +
+            '<div class="font-display text-2xl text-[#1A222C]">' + item.name + '</div>' +
+            '<div class="text-xs text-[#5A6572]">' + localContinent(item.continent) + ' · ' + item.capital + '</div>' +
+            '<div data-rm-b-reveal class="hidden font-mono-coord text-sm font-bold text-[#0F3D5E]">' + Math.round(item.areaKm2).toLocaleString('en-US') + ' km²</div>';
+          btn.addEventListener('click', function () {
+            if (answered) return;
+            answered = true;
+            var ok = item.areaKm2 >= other.areaKm2;
+            var big = ok ? item : other;
+            var small = ok ? other : item;
+            var ratio = (big.areaKm2 / small.areaKm2).toFixed(2);
+            areaBtns.forEach(function (ab, bi) {
+              var rev = ab.querySelector('[data-rm-b-reveal]');
+              if (rev) rev.classList.remove('hidden');
+              var isBig = q.pair[bi].areaKm2 >= q.pair[1 - bi].areaKm2;
+              if (isBig) {
+                ab.className = 'rounded-xl border-2 border-[#14532D] bg-[#ECF5EE] p-4 text-left space-y-1.5';
+              } else if (bi === j) {
+                ab.className = 'rounded-xl border-2 border-[#C84B31] bg-[#FDF1ED] p-4 text-left space-y-1.5';
+              } else {
+                ab.className = 'rounded-xl border-2 border-[#E4DCCB] bg-[#FFFFFF] p-4 text-left opacity-75 space-y-1.5';
+              }
+            });
+            recordAnswer(ok, fmtAreaCompare(big, small, ratio), compareBase + '?compare=' + q.pair[0].id + ',' + q.pair[1].id);
+          });
+          areaBtns.push(btn);
+          optsEl.appendChild(btn);
+        });
+      }
+    }
+
+    function recordAnswer(ok, factText, compareHref) {
+      history.push(ok);
+      if (ok) { score++; streak++; } else { streak = 0; }
+      streakEl.textContent = String(streak);
+      fbStatus.textContent = ok ? '✓ +1' : '✕ 0';
+      fbStatus.className = ok ? 'font-mono-coord text-xs font-bold text-[#14532D]' : 'font-mono-coord text-xs font-bold text-[#C84B31]';
+      fbFact.textContent = factText;
+      if (fbCompare && compareHref) fbCompare.href = compareHref;
+      fbEl.classList.remove('hidden');
+    }
+
+    nextBtn.addEventListener('click', function () {
+      if (idx >= 9) {
+        playArea.classList.add('hidden');
+        doneArea.classList.remove('hidden');
+        setBest(score);
+        root.querySelector('[data-rm-b-final]').textContent = String(score);
+        root.querySelector('[data-rm-b-emojis]').textContent = history.map(function (x) { return x ? '🟩' : '🟥'; }).join('');
+        if (window.mfTrack) window.mfTrack('flag_quiz_complete', mode + ':' + score);
+      } else {
+        idx++;
+        renderQ();
+      }
+    });
+
+    root.querySelector('[data-rm-b-again]').addEventListener('click', startQuiz);
+
+    function fallbackCopyText(value) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = value;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        ta.style.pointerEvents = 'none';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, value.length);
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Boolean(ok);
+      } catch (e) {
+        return false;
+      }
+    }
+    function safeCopyText(text) {
+      var value = String(text == null ? '' : text);
+      if (!value) return Promise.resolve(false);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        return navigator.clipboard.writeText(value).then(
+          function () { return true; },
+          function () { return fallbackCopyText(value); }
+        );
+      }
+      return Promise.resolve(fallbackCopyText(value));
+    }
+
+    var shareBtn = root.querySelector('[data-rm-b-share]');
+    shareBtn.addEventListener('click', function () {
+      var pageUrl = location.origin + location.pathname;
+      var line = '🚩 RealMapSize ' + flagCopy.h1 + ': ' + score + '/10\n' + history.map(function (x) { return x ? '🟩' : '🟥'; }).join('') + '\n' + pageUrl;
+      safeCopyText(line);
+      var orig = shareBtn.textContent;
+      shareBtn.textContent = '✓ ' + flagCopy.copied;
+      setTimeout(function () { shareBtn.textContent = orig; }, 1800);
+    });
+
+    root.querySelectorAll('[data-rm-mode]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        mode = btn.dataset.rmMode;
+        root.querySelectorAll('[data-rm-mode]').forEach(function (b) {
+          b.className = b.dataset.rmMode === mode ? 'rm-btn-primary px-3 py-1 text-xs' : 'rm-btn-secondary px-3 py-1 text-xs';
+        });
+        startQuiz();
+      });
+    });
+
+    startQuiz();
+  })();
+</script>

@@ -1,0 +1,84 @@
+---
+import { SITE } from '../config/site';
+import { LOCALES, type LocaleCode } from '../data/locales';
+
+interface Props {
+  lang?: LocaleCode;
+  context?: 'home' | 'comparison' | 'daily' | 'flags' | 'guide' | 'atlas';
+}
+
+const { lang = 'en', context = 'home' } = Astro.props;
+const loc = LOCALES[lang] || LOCALES.en;
+
+const SLUG_MAP: Record<NonNullable<Props['context']>, string[]> = {
+  home: ['natgeo-world-atlas', 'airalo-esim', 'booking-stays'],
+  comparison: ['natgeo-world-atlas', 'mova-globes', 'scratch-world-map'],
+  daily: ['natgeo-world-atlas', 'mova-globes', 'scratch-world-map'],
+  flags: ['natgeo-world-atlas', 'mova-globes', 'scratch-world-map'],
+  guide: ['natgeo-world-atlas', 'mova-globes', 'scratch-world-map'],
+  atlas: ['natgeo-world-atlas', 'airalo-esim', 'booking-stays'],
+};
+
+const bySlug = new Map(SITE.defaultAffiliates.map((item) => [item.slug, item]));
+const selected = SLUG_MAP[context]
+  .map((slug) => bySlug.get(slug))
+  .filter((item): item is (typeof SITE.defaultAffiliates)[number] => Boolean(item && item.enabled));
+---
+
+{selected.length > 0 && (
+  <section
+    class="no-print mf-embed-hide mx-auto max-w-6xl px-3 py-5 sm:px-6"
+    data-mf-gear-strip={context}
+    data-mf-track="gear-strip"
+  >
+    <div class="rm-card p-4 sm:p-5 space-y-4">
+      <div class="flex flex-col sm:flex-row sm:items-end justify-between gap-2 border-b border-[#E4DCCB] pb-3">
+        <div class="space-y-0.5">
+          <p class="font-mono-coord text-[10px] font-bold uppercase tracking-wider text-[#C84B31]">
+            {loc.gear.kicker}
+          </p>
+          <h2 class="font-display text-xl sm:text-2xl text-[#1A222C]">
+            {loc.gear.title}
+          </h2>
+          <p class="text-xs text-[#5A6572] max-w-2xl">
+            {loc.gear.subtitle}
+          </p>
+        </div>
+        <span class="rm-badge self-start sm:self-end">{loc.gear.sponsored}</span>
+      </div>
+
+      <div class="grid grid-cols-1 md:grid-cols-3 gap-3">
+        {selected.map((item) => {
+          const tItem = loc.gear.items[item.slug] || item;
+          return (
+            <article class="flex flex-col justify-between rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/60 p-4 transition hover:border-[#0F3D5E]">
+              <div class="space-y-2">
+                <div class="flex items-center justify-between gap-2">
+                  <span class="rm-badge rm-badge-pine">{tItem.badge}</span>
+                  <span class="font-mono-coord text-[10px] font-semibold text-[#5A6572]">
+                    {tItem.priceHint}
+                  </span>
+                </div>
+                <h3 class="font-display text-lg text-[#1A222C]">{tItem.name}</h3>
+                <p class="text-xs leading-relaxed text-[#5A6572]">{tItem.desc}</p>
+              </div>
+              <div class="pt-3 mt-3 border-t border-[#E4DCCB] flex items-center justify-between gap-2">
+                <span class="font-mono-coord text-[10px] text-[#5A6572]">{tItem.bestFor}</span>
+                <a
+                  href={`/api/go?p=${item.slug}&from=${context}`}
+                  target="_blank"
+                  rel="sponsored nofollow noopener"
+                  class="rm-btn-primary px-3 py-1.5 text-xs whitespace-nowrap"
+                >
+                  {tItem.ctaLabel}
+                </a>
+              </div>
+            </article>
+          );
+        })}
+      </div>
+
+      <p class="text-[11px] text-[#5A6572] leading-snug">{loc.gear.disclosure}</p>
+    </div>
+  </section>
+)}

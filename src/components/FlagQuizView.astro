@@ -1,0 +1,190 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import FlagAreaQuiz from './FlagAreaQuiz.astro';
+import AdSlot from './AdSlot.astro';
+import ContextualGearStrip from './ContextualGearStrip.astro';
+import { SITE } from '../config/site';
+import {
+  LOCALES,
+  LOCALE_EXTRAS,
+  buildHreflangs,
+  localeHref,
+  getLocalTerritoryShortName,
+  type LocaleCode,
+} from '../data/locales';
+
+interface Props {
+  lang?: LocaleCode;
+}
+
+const { lang = 'en' } = Astro.props;
+const loc = LOCALES[lang] || LOCALES.en;
+const extra = LOCALE_EXTRAS[lang] || LOCALE_EXTRAS.en;
+const hreflangs = buildHreflangs(SITE.url, '/flag-quiz/');
+const canonical = `${SITE.url}${localeHref(lang, '/flag-quiz/')}`;
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}${localeHref(lang, '/')}` },
+    { '@type': 'ListItem', position: 2, name: loc.flags.h1, item: canonical },
+  ],
+};
+
+const appLd = {
+  '@context': 'https://schema.org',
+  '@type': 'WebApplication',
+  name: loc.flags.h1,
+  description: loc.flags.desc,
+  url: canonical,
+  inLanguage: loc.htmlLang,
+  applicationCategory: 'GameApplication',
+  operatingSystem: 'Any (Browser-Based)',
+  offers: { '@type': 'Offer', price: '0.00', priceCurrency: 'USD' },
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: loc.flags.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+
+const flagMeta: Record<LocaleCode, { lead: string; cols: [string, string, string, string] }> = {
+  en: {
+    lead: 'Each 10-question blitz runs in under 3 minutes locally inside your browser and tests both flag-and-capital recognition and true 2026 UN area rankings. Comparing territories within a 1% to 30% real area margin exposes how strongly high-latitude Mercator stretch (+150% to +900%) skews human memory.',
+    cols: ['Matchup', '2026 True Area', 'Larger Territory', 'Latitude Inflation %'],
+  },
+  es: {
+    lead: 'Cada partida rápida de 10 preguntas dura menos de 3 minutos en tu navegador y combina banderas, capitales y datos ONU 2026. Comparar territorios con márgenes reales del 1% al 30% revela cómo la distorsión Mercator (+150% a +900%) engaña a la memoria visual.',
+    cols: ['Duelo', 'Área Real 2026', 'Territorio Mayor', 'Inflación por Latitud %'],
+  },
+  pt: {
+    lead: 'Cada rodada rápida de 10 perguntas leva menos de 3 minutos no navegador e combina bandeiras, capitais e rankings reais da ONU 2026. Comparar margens de 1% a 30% revela o impacto da distorção de Mercator (+150% a +900%).',
+    cols: ['Confronto', 'Área Real 2026', 'Território Maior', 'Inflação de Latitude %'],
+  },
+  ja: {
+    lead: '10問スピードクイズはブラウザ内で3分以内に完結し、国旗・首都と2026年国連実測面積を同時に鍛えられます。実面積差1%〜30%の接戦を通じて高緯度のメルカトル膨張（+150%〜+900%）を体感できます。',
+    cols: ['組み合わせ', '2026年実測面積', 'より大きい地域', '緯度誇張率 %'],
+  },
+  de: {
+    lead: 'Jede 10-Fragen-Runde dauert unter 3 Minuten im Browser und verbindet Flaggen, Hauptstädte und UN-Flächendaten 2026. Enge Vergleiche (1% bis 30% Abstand) entlarven hohe Mercator-Streckungen (+150% bis +900%).',
+    cols: ['Duell', 'Echte Fläche 2026', 'Größeres Gebiet', 'Breiten-Dehnung %'],
+  },
+  fr: {
+    lead: 'Chaque manche express de 10 questions se joue en moins de 3 minutes dans le navigateur avec drapeaux, capitales et données ONU 2026. Les écarts réels de 1% à 30% démontrent l’illusion Mercator (+150% à +900%).',
+    cols: ['Duel', 'Surface Réelle 2026', 'Plus Vaste', 'Inflation Latitude %'],
+  },
+  ko: {
+    lead: '10라운드 스피드 퀴즈는 브라우저에서 3분 이내에 완료되며 국기·수도 암기와 2026년 UN 공식 면적 순위를 함께 훈련합니다. 실제 면적 차이 1%~30% 구간을 비교하며 고위도 메르카토르 과장(+150%~+900%)을 체감해 보세요.',
+    cols: ['비교 조합', '2026 실제 면적', '더 넓은 지역', '위도 과장 %'],
+  },
+  zh: {
+    lead: '每局 10 题极速测验只需不到 3 分钟即可在本地完成，融合世界国旗首都识别与 2026 联合国真实面积排行。1% 至 30% 的微弱面积差最能揭示高纬度墨卡托拉伸（+150% 至 +900%）带来的视觉误导。',
+    cols: ['对比组合', '2026 真实面积', '真实更大', '纬度拉伸 %'],
+  },
+};
+const fm = flagMeta[lang] || flagMeta.en;
+const ln = (id: string, fb: string) => getLocalTerritoryShortName(id, lang, fb);
+
+const surpriseRows = [
+  [`🇮🇩 ${ln('indonesia', 'Indonesia')} vs 🇲🇽 ${ln('mexico', 'Mexico')}`, '1,904,569 vs 1,964,375 km²', `${ln('mexico', 'Mexico')} (+3%)`, '2.5°S (0%) vs 23.6°N (+19%)'],
+  [`🇩🇪 ${ln('germany', 'Germany')} vs 🇯🇵 ${ln('japan', 'Japan')}`, '357,588 vs 377,975 km²', `${ln('japan', 'Japan')} (+6%)`, '51.2°N (+155%) vs 36.2°N (+54%)'],
+  [`🇪🇸 ${ln('spain', 'Spain')} vs 🇹🇭 ${ln('thailand', 'Thailand')}`, '505,992 vs 513,120 km²', `${ln('thailand', 'Thailand')} (+1%)`, '40.2°N (+71%) vs 15.1°N (+7%)'],
+  [`🇰🇷 ${ln('south-korea', 'South Korea')} vs 🇮🇸 ${ln('iceland', 'Iceland')}`, '100,210 vs 103,000 km²', `${ln('iceland', 'Iceland')} (+3%)`, '36.3°N (+54%) vs 64.9°N (+455%)'],
+  [`🇨🇴 ${ln('colombia', 'Colombia')} vs 🇿🇦 ${ln('south-africa', 'South Africa')}`, '1,141,748 vs 1,221,037 km²', `${ln('south-africa', 'South Africa')} (+7%)`, '4.1°N (+1%) vs 29.0°S (+31%)'],
+  [`🇰🇪 ${ln('kenya', 'Kenya')} vs 🇫🇷 ${ln('france', 'France')}`, '580,367 vs 551,695 km²', `${ln('kenya', 'Kenya')} (+5%)`, '0.2°N (0%) vs 46.6°N (+112%)'],
+];
+---
+
+<BaseLayout
+  title={loc.flags.title}
+  description={loc.flags.desc}
+  canonical={canonical}
+  ogImage={`${SITE.url}/og/og-flags.png`}
+  lang={lang}
+  langSwitchSubpath="/flag-quiz/"
+  hreflangs={hreflangs}
+  pageType="flag-quiz"
+  hideNextSteps={true}
+  jsonLd={[appLd, breadcrumbLd, faqLd]}
+>
+  <section class="rm-graticule-bg border-b border-[#E4DCCB] py-5 sm:py-8">
+    <div class="mx-auto max-w-4xl px-3 sm:px-6 mb-4 text-center space-y-1.5">
+      <span class="rm-badge rm-badge-pine">{loc.flags.kicker}</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">{loc.flags.h1}</h1>
+      <p class="text-xs sm:text-sm text-[#5A6572] max-w-2xl mx-auto">{loc.flags.subtitle}</p>
+    </div>
+
+    <FlagAreaQuiz lang={lang} />
+  </section>
+
+  <AdSlot slot="post-result" />
+
+  <section class="mx-auto max-w-4xl px-3 py-7 sm:px-6 space-y-6">
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">{loc.flags.guideTitle}</h2>
+      <p class="text-[11px] font-mono-coord text-[#0F3D5E]">
+        2026 UN Dataset · 10 rounds · 3 minutes · 1% – 30% tolerance · +914% max Mercator peak · $0 free
+      </p>
+      <p class="text-xs sm:text-sm text-[#5A6572] leading-relaxed">
+        {fm.lead}
+      </p>
+      <ul class="list-disc pl-5 space-y-1.5 text-xs sm:text-sm text-[#5A6572]">
+        {loc.flags.guideBullets.map((b) => (
+          <li>{b}</li>
+        ))}
+      </ul>
+      <div class="pt-2 flex flex-wrap gap-2">
+        <a href="/compare/" class="rm-btn-primary px-3.5 py-1.5 text-xs">{loc.nav.compare} →</a>
+        <a href={localeHref(lang, '/daily/')} class="rm-btn-secondary px-3.5 py-1.5 text-xs">{loc.nav.daily} →</a>
+        <a href="/atlas/" class="rm-btn-secondary px-3.5 py-1.5 text-xs">{loc.nav.atlas} →</a>
+        <a href="/size/uk-vs-japan/" class="rm-btn-secondary px-3.5 py-1.5 text-xs">{extra.ukVsJapanCta}</a>
+      </div>
+    </div>
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">{loc.flags.tableTitle}</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[#E4DCCB] bg-[#F4EDE0] font-mono-coord text-[11px] uppercase text-[#0F3D5E]">
+              <th class="py-2 px-3">{fm.cols[0]}</th>
+              <th class="py-2 px-3">{fm.cols[1]}</th>
+              <th class="py-2 px-3">{fm.cols[2]}</th>
+              <th class="py-2 px-3">{fm.cols[3]}</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E4DCCB]">
+            {surpriseRows.map((r) => (
+              <tr>
+                <td class="py-2 px-3 font-semibold text-[#1A222C]">{r[0]}</td>
+                <td class="py-2 px-3 font-mono-coord text-[#5A6572]">{r[1]}</td>
+                <td class="py-2 px-3 font-mono-coord font-bold text-[#14532D]">{r[2]}</td>
+                <td class="py-2 px-3 font-mono-coord text-[#C84B31]">{r[3]}</td>
+              </tr>
+            ))}
+          </tbody>
+        </table>
+      </div>
+    </div>
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">{loc.flags.faqTitle}</h2>
+      <div class="space-y-2.5">
+        {loc.flags.faqs.map((f) => (
+          <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/70 p-3.5 space-y-1">
+            <h3 class="font-sans text-sm font-bold text-[#1A222C]">{f.q}</h3>
+            <p class="text-xs sm:text-sm text-[#5A6572] leading-relaxed">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <ContextualGearStrip lang={lang} context="flags" />
+</BaseLayout>

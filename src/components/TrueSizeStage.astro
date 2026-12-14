@@ -1,0 +1,1231 @@
+---
+import { TERRITORIES, WORLD_BASEMAP_POLYGONS, REFERENCE_CITIES } from '../data/territories';
+import {
+  LOCALES,
+  LOCALE_EXTRAS,
+  getLocalTerritoryName,
+  getLocalTerritoryShortName,
+  type LocaleCode,
+} from '../data/locales';
+import { COMPARISONS } from '../data/comparisons';
+import MapPosterModal from './MapPosterModal.astro';
+
+interface Props {
+  lang?: LocaleCode;
+  initialIds?: string[];
+  initialOverlay?: { id: string; lat: number; lon: number; rot?: number }[];
+  compact?: boolean;
+}
+
+const {
+  lang = 'en',
+  initialIds = ['japan', 'usa'],
+  initialOverlay = [{ id: 'japan', lat: 37.5, lon: -77.5, rot: 12 }],
+  compact = false,
+} = Astro.props;
+
+const loc = LOCALES[lang] || LOCALES.en;
+const extra = LOCALE_EXTRAS[lang] || LOCALE_EXTRAS.en;
+
+const territoryPayload = TERRITORIES.map((t) => ({
+  id: t.id,
+  name: t.name,
+  shortName: t.shortName,
+  localName: getLocalTerritoryName(t.id, lang, t.name),
+  localShortName: getLocalTerritoryShortName(t.id, lang, t.shortName),
+  iso: t.iso,
+  flag: t.flag,
+  kind: t.kind,
+  continent: t.continent,
+  capital: t.capital,
+  areaKm2: t.areaKm2,
+  areaSqMi: t.areaSqMi,
+  population: t.population,
+  lat: t.lat,
+  lon: t.lon,
+  ns: t.northSouthKm,
+  ew: t.eastWestKm,
+  polygons: t.polygons,
+}));
+
+const comparisonSlugMap: Record<string, string> = {};
+for (const c of COMPARISONS) {
+  comparisonSlugMap[`${c.aId}|${c.bId}`] = c.slug;
+  comparisonSlugMap[`${c.bId}|${c.aId}`] = c.slug;
+}
+
+const quickChips = ['japan', 'greenland', 'texas', 'california', 'uk', 'brazil', 'india', 'australia', 'africa'];
+---
+
+<section
+  class="rm-stage-root mx-auto max-w-6xl px-3 sm:px-6"
+  data-mf-track="tool-workbench"
+  data-rm-stage
+  data-initial-ids={JSON.stringify(initialIds)}
+  data-initial-overlay={JSON.stringify(initialOverlay)}
+>
+  <div class="rm-card overflow-hidden">
+    <!-- Top Compact Controls Bar -->
+    <div class="border-b border-[#E4DCCB] bg-[#F4EDE0]/70 px-3 py-2.5 sm:px-4 space-y-2">
+      <div class="flex flex-wrap items-center gap-2">
+        <div class="relative flex-1 min-w-[165px] sm:max-w-xs">
+          <input
+            type="text"
+            name="territory_search"
+            autocomplete="off"
+            placeholder={loc.stage.searchPlaceholder}
+            data-rm-search
+            class="w-full rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] px-3 py-1.5 text-xs sm:text-sm text-[#1A222C] placeholder:text-[#5A6572] focus:border-[#0F3D5E] focus:outline-none"
+          />
+          <div
+            data-rm-dropdown
+            class="hidden absolute left-0 right-0 top-full mt-1 max-h-60 overflow-y-auto rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] p-1 shadow-xl z-30"
+          ></div>
+        </div>
+
+        <div class="flex items-center gap-1 rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] p-0.5 text-[11px] font-mono-coord font-bold">
+          <button type="button" data-rm-unit="km2" class="rounded-md px-2 py-1 bg-[#0F3D5E] text-white transition">
+            {loc.stage.unitKm2}
+          </button>
+          <button type="button" data-rm-unit="sqmi" class="rounded-md px-2 py-1 text-[#5A6572] hover:text-[#1A222C] transition">
+            {loc.stage.unitSqMi}
+          </button>
+        </div>
+
+        <button
+          type="button"
+          data-rm-random
+          class="rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] px-2.5 py-1 text-[11px] font-bold text-[#C84B31] hover:border-[#C84B31] hover:bg-[#FDF1ED] transition whitespace-nowrap"
+        >
+          🎲 {extra.randomDuel}
+        </button>
+
+        <!-- Iconic Presets: visible on BOTH mobile (horizontal scroll) and desktop -->
+        <div class="flex items-center gap-1.5 overflow-x-auto max-w-full pb-0.5 text-[11px] font-semibold">
+          <span class="hidden md:inline text-[#5A6572] shrink-0">{loc.stage.presetsLabel}</span>
+          <button type="button" data-rm-preset="japan-us" class="shrink-0 rounded-full border border-[#E4DCCB] bg-[#FFFFFF] px-2.5 py-1 text-[#0F3D5E] hover:border-[#0F3D5E] transition">
+            {loc.stage.presetJapanUs}
+          </button>
+          <button type="button" data-rm-preset="greenland-africa" class="shrink-0 rounded-full border border-[#E4DCCB] bg-[#FFFFFF] px-2.5 py-1 text-[#0F3D5E] hover:border-[#0F3D5E] transition">
+            {loc.stage.presetGreenlandAfrica}
+          </button>
+          <button type="button" data-rm-preset="texas-europe" class="shrink-0 rounded-full border border-[#E4DCCB] bg-[#FFFFFF] px-2.5 py-1 text-[#0F3D5E] hover:border-[#0F3D5E] transition">
+            {loc.stage.presetTexasEurope}
+          </button>
+          <button type="button" data-rm-preset="uk-japan" class="shrink-0 rounded-full border border-[#E4DCCB] bg-[#FFFFFF] px-2.5 py-1 text-[#0F3D5E] hover:border-[#0F3D5E] transition">
+            {loc.stage.presetUkJapan}
+          </button>
+        </div>
+      </div>
+
+      <!-- Active Territory Pills + Quick Add Chips -->
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <div class="flex flex-wrap items-center gap-1.5" data-rm-active-pills></div>
+        <div class="flex items-center gap-1 overflow-x-auto max-w-full pb-0.5">
+          {quickChips.map((cid) => {
+            const ct = territoryPayload.find((x) => x.id === cid);
+            if (!ct) return null;
+            return (
+              <button
+                type="button"
+                data-rm-quick={cid}
+                class="shrink-0 rounded-md border border-[#E4DCCB] bg-[#FFFFFF] px-2 py-0.5 text-[11px] font-medium text-[#1A222C] hover:border-[#0F3D5E] hover:bg-[#EEF4F8] transition"
+              >
+                + {ct.localShortName}
+              </button>
+            );
+          })}
+        </div>
+      </div>
+    </div>
+
+    <!-- Interactive Mercator Canvas Stage -->
+    <div class={`relative w-full select-none touch-none bg-[#E6EFF4] ${compact ? 'h-[285px] sm:h-[380px]' : 'h-[300px] sm:h-[440px]'}`}>
+      <canvas data-rm-canvas class="ph-no-dead-click block h-full w-full cursor-move"></canvas>
+
+      <!-- Floating Top-Left Hint Badge (shown on mobile & desktop) -->
+      <div class="pointer-events-none absolute left-2 top-2 sm:left-2.5 sm:top-2.5 inline-flex items-center gap-1.5 max-w-[calc(100%-3.5rem)] rounded-full border border-[#E4DCCB] bg-[#FBF7EE]/92 px-2.5 sm:px-3 py-1 text-[10px] sm:text-[11px] font-semibold text-[#0F3D5E] shadow-xs backdrop-blur-xs">
+        <span class="h-1.5 w-1.5 sm:h-2 sm:w-2 shrink-0 rounded-full bg-[#C84B31]"></span>
+        <span class="sm:hidden truncate">{extra.mobileDragHint}</span>
+        <span class="hidden sm:inline truncate">{loc.stage.dragHint}</span>
+      </div>
+
+      <!-- Floating Top-Right Zoom / Fit Controls -->
+      <div class="absolute right-2.5 top-2.5 flex flex-col gap-1.5 sm:gap-1">
+        <button
+          type="button"
+          data-rm-zoom="in"
+          aria-label={loc.stage.zoomIn}
+          class="ph-no-dead-click flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-[#E4DCCB] bg-[#FFFFFF]/95 font-mono-coord text-base sm:text-sm font-bold text-[#1A222C] shadow-xs hover:border-[#0F3D5E] active:scale-95 transition cursor-pointer"
+        >
+          +
+        </button>
+        <button
+          type="button"
+          data-rm-zoom="out"
+          aria-label={loc.stage.zoomOut}
+          class="ph-no-dead-click flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-[#E4DCCB] bg-[#FFFFFF]/95 font-mono-coord text-base sm:text-sm font-bold text-[#1A222C] shadow-xs hover:border-[#0F3D5E] active:scale-95 transition cursor-pointer"
+        >
+          −
+        </button>
+        <button
+          type="button"
+          data-rm-zoom="fit"
+          data-label={loc.stage.fitBtn}
+          aria-label={loc.stage.fitBtn}
+          class="ph-no-dead-click flex h-10 w-10 sm:h-8 sm:w-8 items-center justify-center rounded-lg border border-[#E4DCCB] bg-[#FFFFFF]/95 font-mono-coord text-[11px] sm:text-[10px] font-bold text-[#0F3D5E] shadow-xs hover:border-[#0F3D5E] active:scale-95 transition cursor-pointer"
+        >
+          {loc.stage.fitBtn}
+        </button>
+      </div>
+    </div>
+
+    <!-- Bottom Interactive Rotation, Live Telemetry & Share/Export Bar -->
+    <div class="border-t border-[#E4DCCB] bg-[#FFFFFF] px-3 py-3 sm:px-4 space-y-3">
+      <!-- Row 1: Rotation Slider + Primary Action Buttons (above 844px fold on mobile!) -->
+      <div class="flex flex-wrap items-center justify-between gap-2.5">
+        <div class="flex items-center gap-2 flex-1 min-w-[190px] sm:max-w-sm">
+          <label for="rm-rotate-slider" class="font-mono-coord text-[11px] font-bold text-[#5A6572] whitespace-nowrap">
+            {loc.stage.rotateLabel}: <span data-rm-rot-val class="text-[#0F3D5E]">0°</span>
+          </label>
+          <input
+            id="rm-rotate-slider"
+            name="territory_rotation"
+            type="range"
+            min="-180"
+            max="180"
+            step="1"
+            value="0"
+            data-rm-rot
+            class="w-full accent-[#0F3D5E] cursor-pointer"
+          />
+          <button type="button" data-rm-reset class="rm-btn-secondary px-2.5 py-1 text-xs whitespace-nowrap">
+            {loc.stage.resetBtn}
+          </button>
+        </div>
+
+        <div class="flex flex-wrap items-center gap-2">
+          <button type="button" data-rm-export class="rm-btn-primary px-3 py-1.5 text-xs whitespace-nowrap">
+            ⬇ {loc.stage.exportPng}
+          </button>
+          <button type="button" data-rm-copy-card class="rm-btn-secondary px-2.5 py-1.5 text-xs whitespace-nowrap">
+            📋 {loc.stage.copyCard}
+          </button>
+          <button type="button" data-rm-share class="rm-btn-terracotta px-2.5 py-1.5 text-xs whitespace-nowrap">
+            ⚔ {loc.stage.shareLink}
+          </button>
+        </div>
+      </div>
+
+      <!-- Row 2: Live Cartographic Telemetry Cards -->
+      <div class="grid grid-cols-1 sm:grid-cols-3 gap-2" data-rm-telemetry>
+        <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE] px-3 py-2 flex flex-col justify-between gap-1">
+          <div class="flex items-center justify-between gap-2">
+            <div class="font-mono-coord text-[10px] font-bold uppercase tracking-wider text-[#5A6572]">
+              {loc.stage.ratioLabel}
+            </div>
+            <a
+              href="/size/"
+              data-rm-breakdown-link
+              class="hidden font-mono-coord text-[10px] font-bold text-[#0F3D5E] hover:underline whitespace-nowrap"
+            >
+              {extra.readBreakdown} →
+            </a>
+          </div>
+          <div data-rm-ratio-text class="text-xs sm:text-sm font-bold text-[#1A222C]">
+            —
+          </div>
+        </div>
+        <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE] px-3 py-2">
+          <div class="font-mono-coord text-[10px] font-bold uppercase tracking-wider text-[#C84B31]">
+            {loc.stage.distortionLabel}
+          </div>
+          <div data-rm-dist-text class="mt-0.5 font-mono-coord text-xs sm:text-sm font-bold text-[#1A222C]">
+            —
+          </div>
+        </div>
+        <button
+          type="button"
+          data-rm-area-card
+          title="Click to switch between km² and sq mi"
+          class="ph-no-dead-click text-left rounded-lg border border-[#E4DCCB] bg-[#FBF7EE] hover:border-[#14532D] hover:bg-[#F3ECE0] px-3 py-2 transition cursor-pointer"
+        >
+          <div class="flex items-center justify-between gap-2 font-mono-coord text-[10px] font-bold uppercase tracking-wider text-[#14532D]">
+            <span>{loc.stage.areaLabel}</span>
+            <span data-rm-unit-pill class="rounded bg-[#14532D]/10 px-1.5 py-0.5 text-[9px] text-[#14532D]">km² ⇄ sq mi</span>
+          </div>
+          <div data-rm-area-text class="mt-0.5 font-mono-coord text-xs sm:text-sm font-bold text-[#1A222C]">
+            —
+          </div>
+        </button>
+      </div>
+    </div>
+  </div>
+</section>
+
+<MapPosterModal lang={lang} />
+
+<script
+  is:inline
+  define:vars={{
+    territoryPayload,
+    basemapPolygons: WORLD_BASEMAP_POLYGONS,
+    refCities: REFERENCE_CITIES,
+    stageCopy: loc.stage,
+    extraCopy: extra,
+    stageLang: lang,
+    comparisonSlugMap,
+  }}
+>
+  (function () {
+    var RAD = Math.PI / 180;
+    var COLORS = [
+      { fill: 'rgba(15, 61, 94, 0.36)', stroke: '#0F3D5E', hex: '#0F3D5E' },
+      { fill: 'rgba(200, 75, 49, 0.42)', stroke: '#C84B31', hex: '#C84B31' },
+      { fill: 'rgba(20, 83, 45, 0.38)', stroke: '#14532D', hex: '#14532D' },
+      { fill: 'rgba(154, 103, 0, 0.38)', stroke: '#9A6700', hex: '#9A6700' },
+    ];
+
+    var byId = {};
+    var coreIds = [];
+    for (var i = 0; i < territoryPayload.length; i++) {
+      byId[territoryPayload[i].id] = territoryPayload[i];
+      if (territoryPayload[i].kind !== 'continent') coreIds.push(territoryPayload[i].id);
+    }
+
+    function clampLat(lat) {
+      return Math.max(-84.5, Math.min(84.5, lat));
+    }
+
+    function mercY(lat) {
+      var r = clampLat(lat) * RAD;
+      return Math.log(Math.tan(Math.PI / 4 + r / 2));
+    }
+
+    function invMercY(my) {
+      return (2 * Math.atan(Math.exp(my)) - Math.PI / 2) / RAD;
+    }
+
+    function fmtNum(n) {
+      return Math.round(n).toLocaleString('en-US');
+    }
+
+    function fmtRatio(bigName, smallName, r) {
+      return extraCopy.ratioTemplate
+        .replace(/\{big\}/g, bigName)
+        .replace(/\{small\}/g, smallName)
+        .replace(/\{r\}/g, r);
+    }
+
+    var roots = document.querySelectorAll('[data-rm-stage]');
+    roots.forEach(function (root) {
+      if (root.dataset.rmBooted) return;
+      root.dataset.rmBooted = '1';
+
+      var canvas = root.querySelector('[data-rm-canvas]');
+      var ctx = canvas.getContext('2d');
+      var searchInput = root.querySelector('[data-rm-search]');
+      var dropdown = root.querySelector('[data-rm-dropdown]');
+      var activePills = root.querySelector('[data-rm-active-pills]');
+      var rotSlider = root.querySelector('[data-rm-rot]');
+      var rotVal = root.querySelector('[data-rm-rot-val]');
+      var ratioText = root.querySelector('[data-rm-ratio-text]');
+      var distText = root.querySelector('[data-rm-dist-text]');
+      var areaText = root.querySelector('[data-rm-area-text]');
+      var breakdownLink = root.querySelector('[data-rm-breakdown-link]');
+
+      var initIds = [];
+      var initOverlays = [];
+      try { initIds = JSON.parse(root.dataset.initialIds || '["japan","usa"]'); } catch (e) { initIds = ['japan', 'usa']; }
+      try { initOverlays = JSON.parse(root.dataset.initialOverlay || '[]'); } catch (e) { initOverlays = []; }
+
+      // Read ?compare=a,b,c,d from URL if present: benchmark is largest territory, all others overlay around it
+      try {
+        var sp = new URLSearchParams(location.search);
+        var cmp = (sp.get('compare') || '').trim();
+        if (cmp) {
+          var seen = {};
+          var parsed = cmp
+            .split(',')
+            .map(function (s) { return s.trim().toLowerCase(); })
+            .filter(function (id) {
+              if (!byId[id] || seen[id]) return false;
+              seen[id] = true;
+              return true;
+            })
+            .slice(0, 4);
+          if (parsed.length) {
+            initIds = parsed;
+            initOverlays = [];
+            if (parsed.length >= 2) {
+              var sortedByArea = parsed.slice().sort(function (a, b) { return byId[b].areaKm2 - byId[a].areaKm2; });
+              var bench = byId[sortedByArea[0]];
+              var offsets = [
+                [0, 0],
+                [6, -3],
+                [-6, 3],
+              ];
+              for (var oi = 1; oi < sortedByArea.length; oi++) {
+                var off = offsets[oi - 1] || [0, 0];
+                initOverlays.push({
+                  id: sortedByArea[oi],
+                  lat: clampLat(bench.lat + off[1]),
+                  lon: bench.lon + off[0],
+                  rot: 0,
+                });
+              }
+            }
+          }
+        }
+      } catch (e) {}
+
+      var unit = 'km2';
+      var view = { centerLon: -15, centerLat: 26, zoom: 1.05 };
+      var active = [];
+      var selectedIdx = 0;
+
+      function assignColors() {
+        for (var k = 0; k < active.length; k++) {
+          active[k].color = COLORS[k % COLORS.length];
+        }
+      }
+
+      // Larger benchmark always sits at index 0 (bottom); smaller overlay sits on TOP (active.length - 1)
+      function buildInitialState() {
+        var items = [];
+        var used = {};
+        for (var j = 0; j < initIds.length && items.length < 4; j++) {
+          var t = byId[initIds[j]];
+          if (!t || used[t.id]) continue;
+          used[t.id] = true;
+          var ov = initOverlays.find(function (o) { return o.id === t.id; });
+          items.push({
+            id: t.id,
+            lon: ov ? ov.lon : t.lon,
+            lat: ov ? ov.lat : t.lat,
+            rot: ov && ov.rot ? ov.rot : 0,
+            areaKm2: t.areaKm2,
+            hasOverlay: !!ov,
+          });
+        }
+        // Sort largest first (bottom z-order) -> smallest last (top z-order, default selected!)
+        items.sort(function (a, b) {
+          if (b.areaKm2 !== a.areaKm2) return b.areaKm2 - a.areaKm2;
+          return (a.hasOverlay ? 1 : 0) - (b.hasOverlay ? 1 : 0);
+        });
+        active = items.map(function (it, idx) {
+          return {
+            id: it.id,
+            lon: it.lon,
+            lat: it.lat,
+            rot: it.rot,
+            color: COLORS[idx % COLORS.length],
+          };
+        });
+        selectedIdx = Math.max(0, active.length - 1);
+        fitViewToActive();
+      }
+
+      function worldScale() {
+        var w = canvas.clientWidth || 720;
+        return (w / (2 * Math.PI)) * view.zoom;
+      }
+
+      function lonLatToScreen(lon, lat) {
+        var w = canvas.clientWidth || 720;
+        var h = canvas.clientHeight || 400;
+        var s = worldScale();
+        var x = w / 2 + (lon - view.centerLon) * RAD * s;
+        var y = h / 2 - (mercY(lat) - mercY(view.centerLat)) * s;
+        return [x, y];
+      }
+
+      function screenToLonLat(sx, sy) {
+        var w = canvas.clientWidth || 720;
+        var h = canvas.clientHeight || 400;
+        var s = worldScale();
+        var lon = view.centerLon + (sx - w / 2) / (RAD * s);
+        var my = mercY(view.centerLat) - (sy - h / 2) / s;
+        var lat = clampLat(invMercY(my));
+        return [lon, lat];
+      }
+
+      function projectTerritoryRings(item, wrapOffset) {
+        var wrap = wrapOffset || 0;
+        var t = byId[item.id];
+        if (!t) return [];
+        var rotRad = (item.rot || 0) * RAD;
+        var cosR = Math.cos(rotRad);
+        var sinR = Math.sin(rotRad);
+        var rings = [];
+        for (var r = 0; r < t.polygons.length; r++) {
+          var ring = t.polygons[r];
+          var pts = [];
+          for (var p = 0; p < ring.length; p++) {
+            var vLon = ring[p][0];
+            var vLat = ring[p][1];
+            var dEast = (vLon - t.lon) * Math.cos(vLat * RAD);
+            var dNorth = vLat - t.lat;
+            var rEast = dEast * cosR - dNorth * sinR;
+            var rNorth = dEast * sinR + dNorth * cosR;
+            var newLat = clampLat(item.lat + rNorth);
+            var newLon = item.lon + wrap + rEast / Math.max(0.11, Math.cos(newLat * RAD));
+            pts.push(lonLatToScreen(newLon, newLat));
+          }
+          rings.push(pts);
+        }
+        return rings;
+      }
+
+      function fitViewToActive() {
+        if (!active.length) {
+          view = { centerLon: 0, centerLat: 20, zoom: 1.0 };
+          return;
+        }
+        var minLon = 180, maxLon = -180, minLat = 84, maxLat = -84;
+        for (var k = 0; k < active.length; k++) {
+          var it = active[k];
+          var t = byId[it.id];
+          if (!t) continue;
+          var spanLat = Math.max(8, t.ns / 111);
+          var spanLon = Math.max(10, t.ew / (111 * Math.max(0.22, Math.cos(it.lat * RAD))));
+          minLon = Math.min(minLon, it.lon - spanLon * 0.65);
+          maxLon = Math.max(maxLon, it.lon + spanLon * 0.65);
+          minLat = Math.min(minLat, clampLat(it.lat - spanLat * 0.65));
+          maxLat = Math.max(maxLat, clampLat(it.lat + spanLat * 0.65));
+        }
+        view.centerLon = Math.max(-170, Math.min(170, (minLon + maxLon) / 2));
+        view.centerLat = Math.max(-58, Math.min(68, (minLat + maxLat) / 2));
+        var lonSpan = Math.max(24, maxLon - minLon);
+        var mySpan = Math.max(0.35, mercY(maxLat) - mercY(minLat));
+        var w = canvas.clientWidth || 720;
+        var h = canvas.clientHeight || 400;
+        var zLon = (360 / lonSpan) * 0.72;
+        var zLat = ((h / w) * 2 * Math.PI / mySpan) * 0.72;
+        view.zoom = Math.max(0.95, Math.min(4.8, Math.min(zLon, zLat)));
+      }
+
+      function drawTerritoryItem(idx) {
+        var item = active[idx];
+        var t = byId[item.id];
+        if (!t) return;
+        var isSel = idx === selectedIdx;
+        var w = canvas.clientWidth || 720;
+        var h = canvas.clientHeight || 400;
+        for (var wrap = -360; wrap <= 360; wrap += 360) {
+          var rings = projectTerritoryRings(item, wrap);
+          ctx.fillStyle = item.color.fill;
+          ctx.strokeStyle = item.color.stroke;
+          ctx.lineWidth = isSel ? 2.5 : 1.7;
+          for (var rr = 0; rr < rings.length; rr++) {
+            var pts = rings[rr];
+            if (!pts.length) continue;
+            ctx.beginPath();
+            for (var pp = 0; pp < pts.length; pp++) {
+              if (pp === 0) ctx.moveTo(pts[pp][0], pts[pp][1]);
+              else ctx.lineTo(pts[pp][0], pts[pp][1]);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+
+          // Label badge at centroid (only when within viewport)
+          var cPt = lonLatToScreen(item.lon + wrap, item.lat);
+          if (cPt[0] >= -60 && cPt[0] <= w + 60 && cPt[1] >= -20 && cPt[1] <= h + 20) {
+            var label = t.localShortName || t.shortName;
+            ctx.font = '700 11px "Plus Jakarta Sans", sans-serif';
+            var tw = ctx.measureText(label).width + 14;
+            ctx.fillStyle = isSel ? item.color.hex : 'rgba(255,255,255,0.92)';
+            ctx.strokeStyle = item.color.hex;
+            ctx.lineWidth = 1.25;
+            ctx.beginPath();
+            if (ctx.roundRect) ctx.roundRect(cPt[0] - tw / 2, cPt[1] - 11, tw, 22, 6);
+            else ctx.rect(cPt[0] - tw / 2, cPt[1] - 11, tw, 22);
+            ctx.fill();
+            ctx.stroke();
+            ctx.fillStyle = isSel ? '#FFFFFF' : '#1A222C';
+            ctx.textAlign = 'center';
+            ctx.textBaseline = 'middle';
+            ctx.fillText(label, cPt[0], cPt[1]);
+            ctx.textAlign = 'left';
+            ctx.textBaseline = 'alphabetic';
+          }
+        }
+      }
+
+      function draw() {
+        var dpr = Math.min(2, window.devicePixelRatio || 1);
+        var w = canvas.clientWidth || 720;
+        var h = canvas.clientHeight || 400;
+        if (canvas.width !== Math.round(w * dpr) || canvas.height !== Math.round(h * dpr)) {
+          canvas.width = Math.round(w * dpr);
+          canvas.height = Math.round(h * dpr);
+        }
+        ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+
+        // Ocean Parchment Base
+        ctx.fillStyle = '#E6EFF4';
+        ctx.fillRect(0, 0, w, h);
+
+        // Graticule lines every 30 deg lon / 20 deg lat
+        ctx.strokeStyle = 'rgba(15, 61, 94, 0.08)';
+        ctx.lineWidth = 1;
+        for (var glon = -360; glon <= 360; glon += 30) {
+          var pTop = lonLatToScreen(glon, 84);
+          var pBot = lonLatToScreen(glon, -84);
+          if (pTop[0] < -2 || pTop[0] > w + 2) continue;
+          ctx.beginPath();
+          ctx.moveTo(pTop[0], pTop[1]);
+          ctx.lineTo(pBot[0], pBot[1]);
+          ctx.stroke();
+        }
+        for (var glat = -60; glat <= 80; glat += 20) {
+          var pL = lonLatToScreen(-360, glat);
+          var pR = lonLatToScreen(360, glat);
+          ctx.beginPath();
+          ctx.moveTo(pL[0], pL[1]);
+          ctx.lineTo(pR[0], pR[1]);
+          ctx.stroke();
+        }
+
+        // Real Country-Border Basemap (#EFE7D8 land with subtle #DCD3C1 borders)
+        ctx.fillStyle = '#EFE7D8';
+        ctx.strokeStyle = '#DCD3C1';
+        ctx.lineWidth = 0.85;
+        for (var wrap = -360; wrap <= 360; wrap += 360) {
+          for (var b = 0; b < basemapPolygons.length; b++) {
+            var poly = basemapPolygons[b];
+            ctx.beginPath();
+            for (var q = 0; q < poly.length; q++) {
+              var sp = lonLatToScreen(poly[q][0] + wrap, poly[q][1]);
+              if (q === 0) ctx.moveTo(sp[0], sp[1]);
+              else ctx.lineTo(sp[0], sp[1]);
+            }
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          }
+        }
+
+        // Equator Dashed Line
+        var eqL = lonLatToScreen(-360, 0);
+        var eqR = lonLatToScreen(360, 0);
+        ctx.save();
+        ctx.setLineDash([6, 5]);
+        ctx.strokeStyle = 'rgba(200, 75, 49, 0.55)';
+        ctx.lineWidth = 1.3;
+        ctx.beginPath();
+        ctx.moveTo(eqL[0], eqL[1]);
+        ctx.lineTo(eqR[0], eqR[1]);
+        ctx.stroke();
+        ctx.restore();
+        ctx.fillStyle = 'rgba(200, 75, 49, 0.85)';
+        ctx.font = '700 10px "JetBrains Mono", monospace';
+        ctx.fillText(stageCopy.equatorLabel, 10, eqL[1] - 5);
+
+        // Subtle Reference City Landmarks (avoid overlapping labels)
+        var drawnCities = [];
+        ctx.font = '600 9.5px "Plus Jakarta Sans", sans-serif';
+        for (var cWrap = -360; cWrap <= 360; cWrap += 360) {
+          for (var ci = 0; ci < refCities.length; ci++) {
+            var city = refCities[ci];
+            var cp = lonLatToScreen(city.lon + cWrap, city.lat);
+            if (cp[0] < 18 || cp[0] > w - 42 || cp[1] < 24 || cp[1] > h - 12) continue;
+            var overlap = false;
+            for (var dc = 0; dc < drawnCities.length; dc++) {
+              if (Math.abs(drawnCities[dc][0] - cp[0]) < 56 && Math.abs(drawnCities[dc][1] - cp[1]) < 15) {
+                overlap = true;
+                break;
+              }
+            }
+            if (overlap) continue;
+            drawnCities.push(cp);
+            ctx.fillStyle = 'rgba(26, 34, 44, 0.45)';
+            ctx.beginPath();
+            ctx.arc(cp[0], cp[1], 2.1, 0, Math.PI * 2);
+            ctx.fill();
+            ctx.fillStyle = 'rgba(26, 34, 44, 0.52)';
+            ctx.fillText(city.name, cp[0] + 4.5, cp[1] + 3);
+          }
+        }
+
+        // Active Draggable Territories: draw non-selected first, selected LAST (always on top!)
+        for (var idx = 0; idx < active.length; idx++) {
+          if (idx === selectedIdx) continue;
+          drawTerritoryItem(idx);
+        }
+        if (active[selectedIdx]) {
+          drawTerritoryItem(selectedIdx);
+        }
+      }
+
+      function pointInPoly(x, y, poly) {
+        var inside = false;
+        for (var i = 0, j = poly.length - 1; i < poly.length; j = i++) {
+          var xi = poly[i][0], yi = poly[i][1];
+          var xj = poly[j][0], yj = poly[j][1];
+          var intersect = ((yi > y) !== (yj > y)) && (x < ((xj - xi) * (y - yi)) / (yj - yi + 1e-9) + xi);
+          if (intersect) inside = !inside;
+        }
+        return inside;
+      }
+
+      function hitTestItem(idx, sx, sy) {
+        var item = active[idx];
+        if (!item) return false;
+        for (var wrap = -360; wrap <= 360; wrap += 360) {
+          var c = lonLatToScreen(item.lon + wrap, item.lat);
+          if (Math.hypot(sx - c[0], sy - c[1]) < 24) return true;
+          var rings = projectTerritoryRings(item, wrap);
+          for (var r = 0; r < rings.length; r++) {
+            if (pointInPoly(sx, sy, rings[r])) return true;
+          }
+        }
+        return false;
+      }
+
+      // Hit-test selected territory FIRST, then reverse z-order (top to bottom)
+      function hitTest(sx, sy) {
+        if (active[selectedIdx] && hitTestItem(selectedIdx, sx, sy)) return selectedIdx;
+        for (var idx = active.length - 1; idx >= 0; idx--) {
+          if (idx === selectedIdx) continue;
+          if (hitTestItem(idx, sx, sy)) return idx;
+        }
+        return -1;
+      }
+
+      function getPartnerIdx() {
+        if (active.length < 2) return -1;
+        // Compare selected against the largest other active territory
+        var best = -1;
+        var bestArea = -1;
+        for (var i = 0; i < active.length; i++) {
+          if (i === selectedIdx) continue;
+          var t = byId[active[i].id];
+          if (t && t.areaKm2 > bestArea) {
+            bestArea = t.areaKm2;
+            best = i;
+          }
+        }
+        return best;
+      }
+
+      function renderUI() {
+        var activeIds = new Set(active.map(function (x) { return x.id; }));
+        root.querySelectorAll('[data-rm-quick]').forEach(function (btn) {
+          var isOn = activeIds.has(btn.dataset.rmQuick);
+          btn.setAttribute('aria-pressed', isOn ? 'true' : 'false');
+          btn.classList.toggle('border-[#0F3D5E]', isOn);
+          btn.classList.toggle('bg-[#EEF4F8]', isOn);
+          btn.classList.toggle('text-[#0F3D5E]', isOn);
+          btn.classList.toggle('font-bold', isOn);
+          btn.classList.toggle('border-[#E4DCCB]', !isOn);
+          btn.classList.toggle('bg-[#FFFFFF]', !isOn);
+          btn.classList.toggle('text-[#1A222C]', !isOn);
+        });
+
+        // Active pills
+        activePills.innerHTML = '';
+        for (var i = 0; i < active.length; i++) {
+          (function (idx) {
+            var it = active[idx];
+            var t = byId[it.id];
+            var pill = document.createElement('div');
+            pill.className = 'inline-flex items-center gap-1.5 rounded-full border px-2.5 py-1 text-xs font-semibold cursor-pointer transition';
+            pill.style.borderColor = it.color.hex;
+            pill.style.background = idx === selectedIdx ? it.color.hex : '#FFFFFF';
+            pill.style.color = idx === selectedIdx ? '#FFFFFF' : '#1A222C';
+            pill.innerHTML = '<span>' + t.flag + ' ' + (t.localShortName || t.shortName) + '</span>';
+            pill.addEventListener('click', function () {
+              selectedIdx = idx;
+              renderUI();
+              draw();
+            });
+            if (active.length > 1) {
+              var rm = document.createElement('button');
+              rm.type = 'button';
+              rm.setAttribute('aria-label', stageCopy.remove + ' ' + (t.localName || t.name));
+              rm.className = 'ml-0.5 font-bold opacity-80 hover:opacity-100';
+              rm.textContent = '×';
+              rm.addEventListener('click', function (ev) {
+                ev.stopPropagation();
+                active.splice(idx, 1);
+                assignColors();
+                if (selectedIdx >= active.length) selectedIdx = Math.max(0, active.length - 1);
+                renderUI();
+                draw();
+              });
+              pill.appendChild(rm);
+            }
+            activePills.appendChild(pill);
+          })(i);
+        }
+
+        // Rotation slider sync + Live Telemetry (tracks selected territory vs partner!)
+        var sel = active[selectedIdx] || active[0];
+        if (sel) {
+          rotSlider.value = String(Math.round(sel.rot || 0));
+          rotVal.textContent = Math.round(sel.rot || 0) + '°';
+
+          var tSel = byId[sel.id];
+          var curLat = sel.lat;
+          var linScale = 1 / Math.cos(clampLat(curLat) * RAD);
+          var areaInfl = linScale * linScale;
+          var nsTag = curLat >= 0 ? 'N' : 'S';
+          distText.textContent =
+            (tSel.localShortName || tSel.shortName) + ' ' + stageCopy.atLat + ' ' + Math.abs(curLat).toFixed(1) + '°' + nsTag +
+            ': ' + areaInfl.toFixed(2) + '× ' + stageCopy.arealTag + ' (' + linScale.toFixed(2) + '× ' + stageCopy.linearTag + ')';
+
+          var selArea = unit === 'sqmi' ? fmtNum(tSel.areaSqMi) + ' ' + stageCopy.unitSqMi : fmtNum(tSel.areaKm2) + ' ' + stageCopy.unitKm2;
+          areaText.textContent = (tSel.localShortName || tSel.shortName) + ': ' + selArea;
+        }
+
+        var partnerIdx = getPartnerIdx();
+        if (sel && partnerIdx !== -1 && active[partnerIdx]) {
+          var tA = byId[sel.id];
+          var tB = byId[active[partnerIdx].id];
+          var big = tA.areaKm2 >= tB.areaKm2 ? tA : tB;
+          var small = tA.areaKm2 >= tB.areaKm2 ? tB : tA;
+          var r = (big.areaKm2 / small.areaKm2).toFixed(2);
+          ratioText.textContent = fmtRatio(big.localShortName || big.shortName, small.localShortName || small.shortName, r);
+
+          var matchSlug = comparisonSlugMap[tA.id + '|' + tB.id];
+          if (breakdownLink) {
+            if (matchSlug && location.pathname !== '/size/' + matchSlug + '/') {
+              breakdownLink.href = '/size/' + matchSlug + '/';
+              breakdownLink.classList.remove('hidden');
+            } else {
+              breakdownLink.classList.add('hidden');
+            }
+          }
+        } else if (active.length === 1) {
+          var only = byId[active[0].id];
+          ratioText.textContent = (only.localName || only.name) + ' · ' + only.ns.toLocaleString('en-US') + ' km N–S';
+          if (breakdownLink) breakdownLink.classList.add('hidden');
+        }
+      }
+
+      function addTerritory(id) {
+        if (!byId[id]) return;
+        var exist = active.findIndex(function (x) { return x.id === id; });
+        if (exist !== -1) {
+          selectedIdx = exist;
+          fitViewToActive();
+          renderUI();
+          draw();
+          return;
+        }
+        if (active.length >= 4) active.shift();
+        var t = byId[id];
+        var anchor = active[0];
+        active.push({
+          id: t.id,
+          lon: anchor ? anchor.lon : t.lon,
+          lat: anchor ? anchor.lat : t.lat,
+          rot: 0,
+          color: COLORS[active.length % COLORS.length],
+        });
+        assignColors();
+        selectedIdx = active.length - 1;
+        fitViewToActive();
+        renderUI();
+        draw();
+        if (window.mfTrack) window.mfTrack('territory_add', id);
+      }
+
+      // Pointer drag for territories, pan, hover cursor & 2-finger touch pinch-to-zoom
+      var dragMode = null; // 'territory' | 'pan' | 'pinch'
+      var dragIdx = -1;
+      var lastPt = null;
+      var draggedMoved = false;
+      var activePointers = new Map();
+      var lastPinchDist = 0;
+      var lastPinchMid = null;
+
+      function zoomAroundScreenPoint(sx, sy, factor) {
+        var before = screenToLonLat(sx, sy);
+        view.zoom = Math.max(0.85, Math.min(8.0, view.zoom * factor));
+        var after = screenToLonLat(sx, sy);
+        view.centerLon += before[0] - after[0];
+        var nextMy = mercY(view.centerLat) + (mercY(before[1]) - mercY(after[1]));
+        view.centerLat = Math.max(-72, Math.min(76, invMercY(nextMy)));
+      }
+
+      canvas.addEventListener('wheel', function (e) {
+        if (!e.ctrlKey && !e.metaKey) return;
+        e.preventDefault();
+        var rect = canvas.getBoundingClientRect();
+        var sx = e.clientX - rect.left;
+        var sy = e.clientY - rect.top;
+        var delta = -e.deltaY;
+        var factor = Math.exp(Math.max(-0.35, Math.min(0.35, delta * 0.0018)));
+        zoomAroundScreenPoint(sx, sy, factor);
+        draw();
+      }, { passive: false });
+
+      canvas.addEventListener('pointerdown', function (e) {
+        var rect = canvas.getBoundingClientRect();
+        var sx = e.clientX - rect.left;
+        var sy = e.clientY - rect.top;
+        activePointers.set(e.pointerId, [sx, sy]);
+        try { canvas.setPointerCapture(e.pointerId); } catch (err) {}
+
+        if (activePointers.size === 2) {
+          var pts = Array.from(activePointers.values());
+          lastPinchDist = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) || 1;
+          lastPinchMid = [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+          dragMode = 'pinch';
+          dragIdx = -1;
+          return;
+        }
+
+        var hit = hitTest(sx, sy);
+        lastPt = [sx, sy];
+        draggedMoved = false;
+        if (hit !== -1) {
+          dragMode = 'territory';
+          dragIdx = hit;
+          selectedIdx = hit;
+          canvas.style.cursor = 'grabbing';
+          renderUI();
+          draw();
+        } else {
+          dragMode = 'pan';
+          canvas.style.cursor = 'grabbing';
+        }
+      });
+
+      canvas.addEventListener('pointermove', function (e) {
+        var rect = canvas.getBoundingClientRect();
+        var sx = e.clientX - rect.left;
+        var sy = e.clientY - rect.top;
+
+        if (activePointers.has(e.pointerId)) {
+          activePointers.set(e.pointerId, [sx, sy]);
+        }
+
+        if (dragMode === 'pinch' && activePointers.size >= 2) {
+          var pts = Array.from(activePointers.values());
+          var dist = Math.hypot(pts[1][0] - pts[0][0], pts[1][1] - pts[0][1]) || 1;
+          var mid = [(pts[0][0] + pts[1][0]) / 2, (pts[0][1] + pts[1][1]) / 2];
+          if (lastPinchDist > 0 && lastPinchMid) {
+            var factor = dist / lastPinchDist;
+            if (Math.abs(factor - 1) > 0.005) {
+              zoomAroundScreenPoint(mid[0], mid[1], factor);
+            }
+            var s = worldScale();
+            view.centerLon -= (mid[0] - lastPinchMid[0]) / (RAD * s);
+            var nMy = mercY(view.centerLat) + (mid[1] - lastPinchMid[1]) / s;
+            view.centerLat = Math.max(-72, Math.min(76, invMercY(nMy)));
+            draw();
+          }
+          lastPinchDist = dist;
+          lastPinchMid = mid;
+          return;
+        }
+
+        if (!dragMode || !lastPt) {
+          // Hover cursor feedback: grab over polygon vs move over ocean
+          if (e.pointerType === 'mouse') {
+            canvas.style.cursor = hitTest(sx, sy) !== -1 ? 'grab' : 'move';
+          }
+          return;
+        }
+
+        var dx = sx - lastPt[0];
+        var dy = sy - lastPt[1];
+        if (Math.hypot(dx, dy) > 2) draggedMoved = true;
+
+        if (dragMode === 'territory' && active[dragIdx]) {
+          var prevLL = screenToLonLat(lastPt[0], lastPt[1]);
+          var curLL = screenToLonLat(sx, sy);
+          active[dragIdx].lon += curLL[0] - prevLL[0];
+          active[dragIdx].lat = clampLat(active[dragIdx].lat + (curLL[1] - prevLL[1]));
+          renderUI();
+          draw();
+        } else if (dragMode === 'pan') {
+          var sPan = worldScale();
+          view.centerLon -= dx / (RAD * sPan);
+          var nextMy = mercY(view.centerLat) + dy / sPan;
+          view.centerLat = Math.max(-72, Math.min(76, invMercY(nextMy)));
+          draw();
+        }
+        lastPt = [sx, sy];
+      });
+
+      function endDrag(e) {
+        if (e && e.pointerId !== undefined) activePointers.delete(e.pointerId);
+        if (activePointers.size < 2 && dragMode === 'pinch') {
+          dragMode = null;
+          lastPinchDist = 0;
+          lastPinchMid = null;
+          return;
+        }
+        if (dragMode === 'territory' && draggedMoved && window.mfTrack && active[dragIdx]) {
+          window.mfTrack('territory_drag', active[dragIdx].id);
+        }
+        dragMode = null;
+        dragIdx = -1;
+        lastPt = null;
+        canvas.style.cursor = 'move';
+      }
+      canvas.addEventListener('pointerup', endDrag);
+      canvas.addEventListener('pointercancel', endDrag);
+
+      // Search dropdown (matches both native localized name AND English name / ISO)
+      function populateDropdown(q) {
+        var term = (q || '').trim().toLowerCase();
+        var matches = territoryPayload.filter(function (t) {
+          if (!term) return true;
+          return (
+            t.name.toLowerCase().indexOf(term) !== -1 ||
+            t.shortName.toLowerCase().indexOf(term) !== -1 ||
+            (t.localName && t.localName.toLowerCase().indexOf(term) !== -1) ||
+            (t.localShortName && t.localShortName.toLowerCase().indexOf(term) !== -1) ||
+            t.iso.toLowerCase().indexOf(term) !== -1
+          );
+        }).slice(0, 12);
+        dropdown.innerHTML = '';
+        if (!matches.length) {
+          dropdown.classList.add('hidden');
+          return;
+        }
+        for (var m = 0; m < matches.length; m++) {
+          (function (t) {
+            var btn = document.createElement('button');
+            btn.type = 'button';
+            btn.className = 'flex w-full items-center justify-between rounded px-2.5 py-1.5 text-left text-xs hover:bg-[#F4EDE0] transition';
+            var disp = t.localName || t.name;
+            var sub = stageLang !== 'en' && t.localName && t.localName !== t.name ? ' (' + t.shortName + ')' : '';
+            btn.innerHTML = '<span class="font-semibold text-[#1A222C]">' + t.flag + ' ' + disp + '<span class="text-[#5A6572] font-normal">' + sub + '</span></span><span class="font-mono-coord text-[10px] text-[#5A6572]">' + fmtNum(t.areaKm2) + ' km²</span>';
+            btn.addEventListener('click', function () {
+              addTerritory(t.id);
+              searchInput.value = '';
+              dropdown.classList.add('hidden');
+            });
+            dropdown.appendChild(btn);
+          })(matches[m]);
+        }
+        dropdown.classList.remove('hidden');
+      }
+
+      searchInput.addEventListener('focus', function () { populateDropdown(searchInput.value); });
+      searchInput.addEventListener('input', function () { populateDropdown(searchInput.value); });
+      document.addEventListener('click', function (ev) {
+        if (!root.contains(ev.target)) dropdown.classList.add('hidden');
+      });
+
+      // Quick chips
+      root.querySelectorAll('[data-rm-quick]').forEach(function (btn) {
+        btn.addEventListener('click', function () { addTerritory(btn.dataset.rmQuick); });
+      });
+
+      // Random Duel button
+      var randomBtn = root.querySelector('[data-rm-random]');
+      if (randomBtn) {
+        randomBtn.addEventListener('click', function () {
+          var aId = coreIds[Math.floor(Math.random() * coreIds.length)];
+          var bId = aId;
+          for (var tries = 0; tries < 20 && bId === aId; tries++) {
+            bId = coreIds[Math.floor(Math.random() * coreIds.length)];
+          }
+          var tA = byId[aId], tB = byId[bId];
+          var big = tA.areaKm2 >= tB.areaKm2 ? tA : tB;
+          var small = tA.areaKm2 >= tB.areaKm2 ? tB : tA;
+          initIds = [big.id, small.id];
+          initOverlays = [{ id: small.id, lat: big.lat, lon: big.lon, rot: 0 }];
+          buildInitialState();
+          renderUI();
+          draw();
+          if (window.mfTrack) window.mfTrack('random_duel', small.id + ',' + big.id);
+        });
+      }
+
+      // Presets
+      var PRESETS = {
+        'japan-us': { ids: ['usa', 'japan'], ov: [{ id: 'japan', lat: 37.5, lon: -77.5, rot: 12 }] },
+        'greenland-africa': { ids: ['africa', 'greenland'], ov: [{ id: 'greenland', lat: 5.0, lon: 20.0, rot: 0 }] },
+        'texas-europe': { ids: ['europe', 'texas'], ov: [{ id: 'texas', lat: 48.0, lon: 10.0, rot: 0 }] },
+        'uk-japan': { ids: ['japan', 'uk'], ov: [{ id: 'uk', lat: 36.2, lon: 138.3, rot: 0 }] },
+      };
+      root.querySelectorAll('[data-rm-preset]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var p = PRESETS[btn.dataset.rmPreset];
+          if (!p) return;
+          initIds = p.ids.slice();
+          initOverlays = p.ov.slice();
+          buildInitialState();
+          renderUI();
+          draw();
+          if (window.mfTrack) window.mfTrack('preset_click', btn.dataset.rmPreset);
+        });
+      });
+
+      // Unit toggle
+      root.querySelectorAll('[data-rm-unit]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          unit = btn.dataset.rmUnit === 'sqmi' ? 'sqmi' : 'km2';
+          root.querySelectorAll('[data-rm-unit]').forEach(function (b) {
+            var on = b.dataset.rmUnit === unit;
+            b.className = on ? 'rounded-md px-2 py-1 bg-[#0F3D5E] text-white transition' : 'rounded-md px-2 py-1 text-[#5A6572] hover:text-[#1A222C] transition';
+          });
+          renderUI();
+        });
+      });
+
+      // Rotation & Reset & Zoom
+      rotSlider.addEventListener('input', function () {
+        if (!active[selectedIdx]) return;
+        active[selectedIdx].rot = Number(rotSlider.value || 0);
+        rotVal.textContent = rotSlider.value + '°';
+        draw();
+      });
+
+      root.querySelector('[data-rm-reset]').addEventListener('click', function () {
+        buildInitialState();
+        renderUI();
+        draw();
+      });
+
+      var areaCardBtn = root.querySelector('[data-rm-area-card]');
+      if (areaCardBtn) {
+        areaCardBtn.addEventListener('click', function () {
+          unit = unit === 'km2' ? 'sqmi' : 'km2';
+          var pill = root.querySelector('[data-rm-unit-pill]');
+          if (pill) pill.textContent = unit === 'sqmi' ? 'sq mi ⇄ km²' : 'km² ⇄ sq mi';
+          root.querySelectorAll('[data-rm-unit]').forEach(function (ub) {
+            var activeU = ub.dataset.rmUnit === unit;
+            ub.classList.toggle('bg-[#0F3D5E]', activeU);
+            ub.classList.toggle('text-white', activeU);
+            ub.classList.toggle('text-[#1A222C]', !activeU);
+          });
+          renderUI();
+        });
+      }
+
+      var fitFlashTimer = null;
+      root.querySelectorAll('[data-rm-zoom]').forEach(function (btn) {
+        btn.addEventListener('click', function () {
+          var act = btn.dataset.rmZoom;
+          if (act === 'in') view.zoom = Math.min(8, view.zoom * 1.35);
+          else if (act === 'out') view.zoom = Math.max(0.85, view.zoom / 1.35);
+          else {
+            fitViewToActive();
+            if (fitFlashTimer) clearTimeout(fitFlashTimer);
+            var origLabel = btn.dataset.label || btn.textContent || 'Fit';
+            btn.textContent = '✓';
+            btn.classList.add('bg-[#14532D]', 'text-white', 'border-[#14532D]');
+            btn.classList.remove('bg-[#FFFFFF]/95', 'text-[#0F3D5E]', 'border-[#E4DCCB]');
+            fitFlashTimer = setTimeout(function () {
+              btn.textContent = origLabel;
+              btn.classList.remove('bg-[#14532D]', 'text-white', 'border-[#14532D]');
+              btn.classList.add('bg-[#FFFFFF]/95', 'text-[#0F3D5E]', 'border-[#E4DCCB]');
+            }, 650);
+          }
+          draw();
+        });
+      });
+
+      function buildShareUrl() {
+        var idsParam = active.map(function (x) { return x.id; }).join(',');
+        var basePath = '/compare/';
+        if (stageLang !== 'en') {
+          basePath = '/' + stageLang + '/';
+        } else if (location.pathname === '/' || location.pathname === '/compare/') {
+          basePath = location.pathname;
+        }
+        return location.origin + basePath + '?compare=' + idsParam;
+      }
+
+      // Export PNG Poster modal (passes active rotation, overlay coords & localized names!)
+      root.querySelector('[data-rm-export]').addEventListener('click', function () {
+        var list = active.map(function (it) {
+          var t = byId[it.id];
+          return Object.assign({}, t, {
+            name: t.localName || t.name,
+            shortName: t.localShortName || t.shortName,
+            currentLat: it.lat,
+            currentLon: it.lon,
+            rot: it.rot || 0,
+            colorHex: it.color.hex,
+          });
+        });
+        window.dispatchEvent(new CustomEvent('rm:open-poster', {
+          detail: { territories: list, unit: unit, shareUrl: buildShareUrl() },
+        }));
+        if (window.mfTrack) window.mfTrack('poster_open', active.map(function (x) { return x.id; }).join(','));
+      });
+
+      function fallbackCopyText(value) {
+        try {
+          var ta = document.createElement('textarea');
+          ta.value = value;
+          ta.setAttribute('readonly', '');
+          ta.style.position = 'fixed';
+          ta.style.opacity = '0';
+          ta.style.pointerEvents = 'none';
+          document.body.appendChild(ta);
+          ta.select();
+          ta.setSelectionRange(0, value.length);
+          var ok = document.execCommand('copy');
+          document.body.removeChild(ta);
+          return Boolean(ok);
+        } catch (e) {
+          return false;
+        }
+      }
+      function safeCopyText(text) {
+        var value = String(text == null ? '' : text);
+        if (!value) return Promise.resolve(false);
+        if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+          return navigator.clipboard.writeText(value).then(
+            function () { return true; },
+            function () { return fallbackCopyText(value); }
+          );
+        }
+        return Promise.resolve(fallbackCopyText(value));
+      }
+
+      // Copy Comparison Card
+      var copyBtn = root.querySelector('[data-rm-copy-card]');
+      copyBtn.addEventListener('click', function () {
+        var lines = ['🗺️ RealMapSize'];
+        active.forEach(function (it) {
+          var t = byId[it.id];
+          lines.push(t.flag + ' ' + (t.localName || t.name) + ': ' + fmtNum(t.areaKm2) + ' km² (' + fmtNum(t.areaSqMi) + ' sq mi)');
+        });
+        if (active.length >= 2) lines.push('⚖️ ' + ratioText.textContent);
+        lines.push('🔗 ' + buildShareUrl());
+        safeCopyText(lines.join('\n'));
+        var prev = copyBtn.textContent;
+        copyBtn.textContent = '✓ ' + stageCopy.copied;
+        setTimeout(function () { copyBtn.textContent = prev; }, 1800);
+        if (window.mfTrack) window.mfTrack('tool_complete', 'copy_card');
+      });
+
+      // Share ?compare= Link
+      var shareBtn = root.querySelector('[data-rm-share]');
+      shareBtn.addEventListener('click', function () {
+        var shareUrl = buildShareUrl();
+        try {
+          var su = new URL(shareUrl);
+          if (su.pathname === location.pathname) {
+            history.replaceState(null, '', su.pathname + su.search);
+          }
+        } catch (e) {}
+        safeCopyText(shareUrl);
+        var prev = shareBtn.textContent;
+        shareBtn.textContent = '✓ ' + stageCopy.linkCopied;
+        setTimeout(function () { shareBtn.textContent = prev; }, 1800);
+        if (window.mfTrack) window.mfTrack('share_compare', active.map(function (x) { return x.id; }).join(','));
+      });
+
+      // Boot & resize
+      buildInitialState();
+      renderUI();
+      draw();
+      window.addEventListener('resize', draw);
+    });
+  })();
+</script>

@@ -1,0 +1,627 @@
+---
+import { CORE_TERRITORIES } from '../data/territories';
+import {
+  LOCALES,
+  LOCALE_EXTRAS,
+  getLocalTerritoryName,
+  getLocalTerritoryShortName,
+  type LocaleCode,
+} from '../data/locales';
+
+interface Props {
+  lang?: LocaleCode;
+}
+
+const { lang = 'en' } = Astro.props;
+const loc = LOCALES[lang] || LOCALES.en;
+const extra = LOCALE_EXTRAS[lang] || LOCALE_EXTRAS.en;
+const compareBase = lang === 'en' ? '/compare/' : `/${lang}/`;
+
+const poolPayload = CORE_TERRITORIES.map((t) => ({
+  id: t.id,
+  name: getLocalTerritoryName(t.id, lang, t.name),
+  shortName: getLocalTerritoryShortName(t.id, lang, t.shortName),
+  flag: t.flag,
+  continent: t.continent,
+  capital: t.capital,
+  areaKm2: t.areaKm2,
+  areaSqMi: t.areaSqMi,
+  lat: t.lat,
+  lon: t.lon,
+  benchmarkId: t.benchmarkId,
+  fact: t.fact,
+  polygons: t.polygons,
+}));
+---
+
+<section
+  class="mx-auto max-w-4xl px-3 sm:px-6"
+  data-mf-track="daily-atlas-quiz"
+  data-rm-daily
+>
+  <!-- Optional Friend Duel Banner (?challenge=atlas:<day>:<score>, 0..100 inclusive) -->
+  <div
+    data-rm-duel-banner
+    class="hidden mb-4 rounded-xl border-2 border-[#C84B31] bg-[#FDF1ED] px-4 py-3 text-sm text-[#1A222C]"
+  >
+    <div class="flex flex-wrap items-center justify-between gap-2">
+      <div class="font-bold text-[#C84B31]">
+        ⚔ <span data-rm-duel-title>{loc.daily.duelBannerPrefix}</span>
+      </div>
+      <div data-rm-duel-score-wrap class="font-mono-coord text-xs font-bold text-[#1A222C]">
+        {loc.daily.duelTarget} <span data-rm-duel-target class="text-[#C84B31]">0</span>/100
+      </div>
+    </div>
+    <p data-rm-duel-status class="mt-1 text-xs text-[#5A6572]">{loc.daily.duelTry}</p>
+  </div>
+
+  <div class="rm-card overflow-hidden">
+    <!-- Top HUD -->
+    <div class="flex flex-wrap items-center justify-between gap-3 border-b border-[#E4DCCB] bg-[#F4EDE0]/70 px-4 py-3">
+      <div class="flex items-center gap-2">
+        <span class="rm-badge" data-rm-day-badge>#001</span>
+        <span class="font-mono-coord text-xs font-bold text-[#1A222C]">
+          {loc.daily.roundLabel} <span data-rm-round-num>1</span>/5
+        </span>
+      </div>
+      <div class="flex items-center gap-4 font-mono-coord text-xs font-bold">
+        <span class="text-[#C84B31]">🔥 {loc.daily.streakLabel}: <span data-rm-streak>0</span></span>
+        <span class="text-[#0F3D5E]">{loc.daily.scoreLabel}: <span data-rm-score>0</span>/100</span>
+      </div>
+    </div>
+
+    <!-- Progress Tiles -->
+    <div class="flex items-center justify-center gap-2 border-b border-[#E4DCCB] bg-[#FFFFFF] px-4 py-2.5" data-rm-progress-row>
+      {[0, 1, 2, 3, 4].map((idx) => (
+        <span
+          data-rm-tile={idx}
+          class="flex h-7 w-7 items-center justify-center rounded-md border border-[#E4DCCB] bg-[#FBF7EE] font-mono-coord text-xs font-bold text-[#5A6572]"
+        >
+          {idx + 1}
+        </span>
+      ))}
+    </div>
+
+    <!-- Active Puzzle Stage -->
+    <div class="p-4 sm:p-6 space-y-4" data-rm-play-area>
+      <p data-rm-prompt class="text-center text-sm sm:text-base font-bold text-[#1A222C]">
+        {loc.daily.silhouettePrompt}
+      </p>
+
+      <!-- Silhouette Canvas (Rounds 1-3) -->
+      <div data-rm-sil-wrap class="mx-auto max-w-md rounded-xl border border-[#E4DCCB] bg-[#FBF7EE] p-3">
+        <canvas data-rm-sil-canvas class="mx-auto block h-[210px] w-full max-w-[380px]"></canvas>
+        <div class="mt-2 flex items-center justify-between text-xs">
+          <button type="button" data-rm-hint-btn class="font-mono-coord font-bold text-[#0F3D5E] hover:underline">
+            🧭 {loc.daily.hintBtn}
+          </button>
+          <span data-rm-hint-text class="font-mono-coord text-[#5A6572]"></span>
+        </div>
+      </div>
+
+      <!-- True-Area Duel Cards (Rounds 4-5) -->
+      <div data-rm-duel-wrap class="hidden grid grid-cols-1 sm:grid-cols-2 gap-3">
+        <button
+          type="button"
+          data-rm-area-choice="0"
+          class="group rounded-xl border-2 border-[#E4DCCB] bg-[#FBF7EE] p-4 text-left hover:border-[#0F3D5E] transition space-y-2"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-2xl" data-rm-ac-flag="0"></span>
+            <span class="rm-badge" data-rm-ac-lat="0"></span>
+          </div>
+          <div class="font-display text-2xl text-[#1A222C]" data-rm-ac-name="0"></div>
+          <div class="text-xs text-[#5A6572]" data-rm-ac-sub="0"></div>
+          <div class="hidden font-mono-coord text-sm font-bold text-[#0F3D5E]" data-rm-ac-area="0"></div>
+        </button>
+
+        <button
+          type="button"
+          data-rm-area-choice="1"
+          class="group rounded-xl border-2 border-[#E4DCCB] bg-[#FBF7EE] p-4 text-left hover:border-[#0F3D5E] transition space-y-2"
+        >
+          <div class="flex items-center justify-between">
+            <span class="text-2xl" data-rm-ac-flag="1"></span>
+            <span class="rm-badge" data-rm-ac-lat="1"></span>
+          </div>
+          <div class="font-display text-2xl text-[#1A222C]" data-rm-ac-name="1"></div>
+          <div class="text-xs text-[#5A6572]" data-rm-ac-sub="1"></div>
+          <div class="hidden font-mono-coord text-sm font-bold text-[#0F3D5E]" data-rm-ac-area="1"></div>
+        </button>
+      </div>
+
+      <!-- 4 Multiple Choice Buttons (Rounds 1-3) -->
+      <div data-rm-options class="grid grid-cols-2 gap-2.5"></div>
+
+      <!-- Round Feedback & Next Button -->
+      <div data-rm-feedback class="hidden rounded-lg border border-[#E4DCCB] bg-[#F4EDE0] p-3.5 space-y-2">
+        <div class="flex flex-wrap items-center justify-between gap-2">
+          <span data-rm-fb-badge class="font-mono-coord text-xs font-bold uppercase"></span>
+          <div class="flex items-center gap-2">
+            <a
+              href={compareBase}
+              data-rm-fb-compare
+              class="rm-btn-secondary px-2.5 py-1.5 text-[11px] whitespace-nowrap"
+            >
+              {extra.compareOnMap}
+            </a>
+            <button type="button" data-rm-next-btn class="rm-btn-primary px-4 py-1.5 text-xs whitespace-nowrap">
+              {loc.daily.nextRound}
+            </button>
+          </div>
+        </div>
+        <p data-rm-fb-fact class="text-xs sm:text-sm text-[#1A222C] leading-relaxed"></p>
+      </div>
+    </div>
+
+    <!-- Completed Scorecard Screen -->
+    <div data-rm-done-area class="hidden p-5 sm:p-7 text-center space-y-4">
+      <div class="rm-badge rm-badge-pine mx-auto">{loc.daily.completedTitle}</div>
+      <div class="font-display text-4xl sm:text-5xl text-[#1A222C]">
+        <span data-rm-final-score>0</span> / 100
+      </div>
+      <div data-rm-emoji-row class="text-2xl tracking-widest"></div>
+      <div class="space-y-1">
+        <p class="text-xs text-[#5A6572]">{loc.daily.playTomorrow}</p>
+        <p class="font-mono-coord text-xs font-bold text-[#0F3D5E]">
+          ⏱ {extra.nextResetIn}: <span data-rm-utc-countdown>--:--:--</span>
+        </p>
+      </div>
+      <div class="flex flex-wrap items-center justify-center gap-2.5 pt-2">
+        <button type="button" data-rm-copy-score class="rm-btn-primary px-4 py-2 text-xs">
+          📋 {loc.daily.copyScorecard}
+        </button>
+        <button type="button" data-rm-challenge-btn class="rm-btn-terracotta px-4 py-2 text-xs">
+          {loc.daily.challengeFriend}
+        </button>
+        <button type="button" data-rm-practice-btn class="rm-btn-secondary px-4 py-2 text-xs">
+          🎲 {extra.practiceBtn}
+        </button>
+        <a href={compareBase} class="rm-btn-secondary px-4 py-2 text-xs">
+          {loc.daily.openStage}
+        </a>
+      </div>
+    </div>
+  </div>
+</section>
+
+<script is:inline define:vars={{ poolPayload, dailyCopy: loc.daily, extraCopy: extra, quizLang: lang }}>
+  (function () {
+    var root = document.querySelector('[data-rm-daily]');
+    if (!root || root.dataset.booted) return;
+    root.dataset.booted = '1';
+
+    var STREAK_KEY = 'rm_daily_streak_v1';
+    var compareBase = quizLang === 'en' ? '/compare/' : '/' + quizLang + '/';
+    function localContinent(c) {
+      return (extraCopy.continents && extraCopy.continents[c]) || c;
+    }
+    var EPOCH = Date.UTC(2026, 0, 1);
+    var now = new Date();
+    var todayUtc = Date.UTC(now.getUTCFullYear(), now.getUTCMonth(), now.getUTCDate());
+    var dayNum = Math.max(1, Math.floor((todayUtc - EPOCH) / 86400000) + 1);
+
+    function mulberry32(a) {
+      return function () {
+        var t = (a += 0x6d2b79f5);
+        t = Math.imul(t ^ (t >>> 15), t | 1);
+        t ^= t + Math.imul(t ^ (t >>> 7), t | 61);
+        return ((t ^ (t >>> 14)) >>> 0) / 4294967296;
+      };
+    }
+
+    function buildRoundsWithRng(rngFn) {
+      function shuf(arr) {
+        var a = arr.slice();
+        for (var i = a.length - 1; i > 0; i--) {
+          var j = Math.floor(rngFn() * (i + 1));
+          var tmp = a[i]; a[i] = a[j]; a[j] = tmp;
+        }
+        return a;
+      }
+      var shuffled = shuf(poolPayload);
+      var out = [];
+      for (var s = 0; s < 3; s++) {
+        var target = shuffled[s];
+        var distractors = shuf(poolPayload.filter(function (x) { return x.id !== target.id; })).slice(0, 3);
+        out.push({
+          type: 'silhouette',
+          target: target,
+          options: shuf([target].concat(distractors)),
+        });
+      }
+      var trapPool = [];
+      for (var a = 0; a < poolPayload.length; a++) {
+        for (var b = a + 1; b < poolPayload.length; b++) {
+          var t1 = poolPayload[a], t2 = poolPayload[b];
+          var big = Math.max(t1.areaKm2, t2.areaKm2);
+          var small = Math.min(t1.areaKm2, t2.areaKm2);
+          var ratio = big / small;
+          if (ratio >= 1.04 && ratio <= 2.4 && Math.abs(Math.abs(t1.lat) - Math.abs(t2.lat)) >= 12) {
+            trapPool.push([t1, t2]);
+          }
+        }
+      }
+      var pickedTraps = shuf(trapPool).slice(0, 2);
+      for (var p = 0; p < pickedTraps.length; p++) {
+        out.push({
+          type: 'area',
+          pair: shuf(pickedTraps[p]),
+        });
+      }
+      return out;
+    }
+
+    var isPractice = false;
+    var rounds = buildRoundsWithRng(mulberry32(dayNum * 7919 + 1337));
+
+    function loadStreak() {
+      try {
+        var raw = JSON.parse(localStorage.getItem(STREAK_KEY) || '{}');
+        return { streak: Number(raw.streak || 0), lastDay: Number(raw.lastDay || 0), todayResults: raw.todayDay === dayNum ? raw.todayResults : null };
+      } catch (e) {
+        return { streak: 0, lastDay: 0, todayResults: null };
+      }
+    }
+    function saveStreak(results) {
+      var st = loadStreak();
+      var nextStreak = st.lastDay === dayNum ? st.streak : (st.lastDay === dayNum - 1 ? st.streak + 1 : 1);
+      var payload = { streak: nextStreak, lastDay: dayNum, todayDay: dayNum, todayResults: results };
+      try { localStorage.setItem(STREAK_KEY, JSON.stringify(payload)); } catch (e) {}
+      return nextStreak;
+    }
+
+    // Parse ?challenge=atlas:<day>:<score> (score 0..100 inclusive + validate day === dayNum!)
+    var friendTarget = null;
+    try {
+      var ch = new URLSearchParams(location.search).get('challenge') || '';
+      var m = ch.match(/^atlas:(\d+):(\d{1,3})$/);
+      if (m) {
+        var cDay = Number(m[1]);
+        var sc = Number(m[2]);
+        if (sc >= 0 && sc <= 100) {
+          var banner = root.querySelector('[data-rm-duel-banner]');
+          banner.classList.remove('hidden');
+          if (cDay === dayNum) {
+            friendTarget = { day: cDay, score: sc };
+            root.querySelector('[data-rm-duel-target]').textContent = String(sc);
+          } else {
+            root.querySelector('[data-rm-duel-score-wrap]').classList.add('hidden');
+            root.querySelector('[data-rm-duel-status]').textContent = extraCopy.oldChallengeNote
+              .replace(/\{day\}/g, String(cDay))
+              .replace(/\{today\}/g, String(dayNum));
+          }
+        }
+      }
+    } catch (e) {}
+
+    var dayBadge = root.querySelector('[data-rm-day-badge]');
+    var roundNumEl = root.querySelector('[data-rm-round-num]');
+    var streakEl = root.querySelector('[data-rm-streak]');
+    var scoreEl = root.querySelector('[data-rm-score]');
+    var promptEl = root.querySelector('[data-rm-prompt]');
+    var silWrap = root.querySelector('[data-rm-sil-wrap]');
+    var silCanvas = root.querySelector('[data-rm-sil-canvas]');
+    var hintBtn = root.querySelector('[data-rm-hint-btn]');
+    var hintText = root.querySelector('[data-rm-hint-text]');
+    var duelWrap = root.querySelector('[data-rm-duel-wrap]');
+    var optsWrap = root.querySelector('[data-rm-options]');
+    var fbWrap = root.querySelector('[data-rm-feedback]');
+    var fbBadge = root.querySelector('[data-rm-fb-badge]');
+    var fbFact = root.querySelector('[data-rm-fb-fact]');
+    var fbCompare = root.querySelector('[data-rm-fb-compare]');
+    var nextBtn = root.querySelector('[data-rm-next-btn]');
+    var playArea = root.querySelector('[data-rm-play-area]');
+    var doneArea = root.querySelector('[data-rm-done-area]');
+    var countdownEl = root.querySelector('[data-rm-utc-countdown]');
+
+    dayBadge.textContent = 'ATLAS #' + dayNum;
+    var stInit = loadStreak();
+    streakEl.textContent = String(stInit.streak);
+
+    var curIdx = 0;
+    var results = [];
+    var answered = false;
+
+    function fmtAreaCompare(big, small, ratio) {
+      return extraCopy.areaCompareTemplate
+        .replace(/\{big\}/g, big.name)
+        .replace(/\{small\}/g, small.name)
+        .replace(/\{bigArea\}/g, Math.round(big.areaKm2).toLocaleString('en-US') + ' km²')
+        .replace(/\{smallArea\}/g, Math.round(small.areaKm2).toLocaleString('en-US') + ' km²')
+        .replace(/\{r\}/g, ratio);
+    }
+
+    function updateCountdown() {
+      if (!countdownEl) return;
+      var n = new Date();
+      var nextMid = Date.UTC(n.getUTCFullYear(), n.getUTCMonth(), n.getUTCDate() + 1);
+      var diff = Math.max(0, Math.floor((nextMid - n.getTime()) / 1000));
+      var hh = String(Math.floor(diff / 3600)).padStart(2, '0');
+      var mm = String(Math.floor((diff % 3600) / 60)).padStart(2, '0');
+      var ss = String(diff % 60).padStart(2, '0');
+      countdownEl.textContent = hh + ':' + mm + ':' + ss;
+    }
+    updateCountdown();
+    setInterval(updateCountdown, 1000);
+
+    function drawSilhouette(t) {
+      var dpr = Math.min(2, window.devicePixelRatio || 1);
+      var w = silCanvas.clientWidth || 340;
+      var h = silCanvas.clientHeight || 210;
+      silCanvas.width = Math.round(w * dpr);
+      silCanvas.height = Math.round(h * dpr);
+      var ctx = silCanvas.getContext('2d');
+      ctx.setTransform(dpr, 0, 0, dpr, 0, 0);
+      ctx.clearRect(0, 0, w, h);
+
+      var RAD = Math.PI / 180;
+      var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+      var rings = t.polygons.map(function (ring) {
+        return ring.map(function (pt) {
+          var x = (pt[0] - t.lon) * Math.cos(pt[1] * RAD);
+          var y = -(pt[1] - t.lat);
+          if (x < minX) minX = x; if (x > maxX) maxX = x;
+          if (y < minY) minY = y; if (y > maxY) maxY = y;
+          return [x, y];
+        });
+      });
+      var spanX = Math.max(0.5, maxX - minX);
+      var spanY = Math.max(0.5, maxY - minY);
+      var scale = Math.min((w - 40) / spanX, (h - 32) / spanY);
+      var cx = (minX + maxX) / 2;
+      var cy = (minY + maxY) / 2;
+
+      ctx.fillStyle = 'rgba(15, 61, 94, 0.25)';
+      ctx.strokeStyle = '#0F3D5E';
+      ctx.lineWidth = 2.2;
+      rings.forEach(function (ring) {
+        ctx.beginPath();
+        ring.forEach(function (pt, idx) {
+          var px = w / 2 + (pt[0] - cx) * scale;
+          var py = h / 2 + (pt[1] - cy) * scale;
+          if (idx === 0) ctx.moveTo(px, py);
+          else ctx.lineTo(px, py);
+        });
+        ctx.closePath();
+        ctx.fill();
+        ctx.stroke();
+      });
+    }
+
+    function updateProgressTiles() {
+      for (var i = 0; i < 5; i++) {
+        var el = root.querySelector('[data-rm-tile="' + i + '"]');
+        if (!el) continue;
+        if (i < results.length) {
+          el.textContent = results[i] ? '✓' : '✕';
+          el.className = results[i]
+            ? 'flex h-7 w-7 items-center justify-center rounded-md bg-[#14532D] font-mono-coord text-xs font-bold text-white'
+            : 'flex h-7 w-7 items-center justify-center rounded-md bg-[#C84B31] font-mono-coord text-xs font-bold text-white';
+        } else if (i === curIdx) {
+          el.textContent = String(i + 1);
+          el.className = 'flex h-7 w-7 items-center justify-center rounded-md border-2 border-[#0F3D5E] bg-[#EEF4F8] font-mono-coord text-xs font-bold text-[#0F3D5E]';
+        } else {
+          el.textContent = String(i + 1);
+          el.className = 'flex h-7 w-7 items-center justify-center rounded-md border border-[#E4DCCB] bg-[#FBF7EE] font-mono-coord text-xs font-bold text-[#5A6572]';
+        }
+      }
+      scoreEl.textContent = String(results.filter(Boolean).length * 20);
+    }
+
+    function renderRound() {
+      answered = false;
+      fbWrap.classList.add('hidden');
+      hintText.textContent = '';
+      roundNumEl.textContent = String(curIdx + 1);
+      updateProgressTiles();
+
+      var rd = rounds[curIdx];
+      if (rd.type === 'silhouette') {
+        promptEl.textContent = dailyCopy.silhouettePrompt;
+        silWrap.classList.remove('hidden');
+        optsWrap.classList.remove('hidden');
+        duelWrap.classList.add('hidden');
+        drawSilhouette(rd.target);
+        optsWrap.innerHTML = '';
+        var optionButtons = [];
+        rd.options.forEach(function (opt) {
+          var btn = document.createElement('button');
+          btn.type = 'button';
+          btn.dataset.optId = opt.id;
+          btn.className = 'rounded-lg border-2 border-[#E4DCCB] bg-[#FBF7EE] px-3 py-2.5 text-left text-xs sm:text-sm font-semibold text-[#1A222C] hover:border-[#0F3D5E] hover:bg-[#EEF4F8] transition';
+          btn.textContent = opt.flag + ' ' + opt.name;
+          btn.addEventListener('click', function () {
+            if (answered) return;
+            answered = true;
+            var ok = opt.id === rd.target.id;
+            results.push(ok);
+            btn.className = ok
+              ? 'rounded-lg border-2 border-[#14532D] bg-[#ECF5EE] px-3 py-2.5 text-left text-xs sm:text-sm font-bold text-[#14532D]'
+              : 'rounded-lg border-2 border-[#C84B31] bg-[#FDF1ED] px-3 py-2.5 text-left text-xs sm:text-sm font-bold text-[#C84B31]';
+            if (!ok) {
+              optionButtons.forEach(function (ob) {
+                if (ob.dataset.optId === rd.target.id) {
+                  ob.className = 'rounded-lg border-2 border-[#14532D] bg-[#ECF5EE] px-3 py-2.5 text-left text-xs sm:text-sm font-bold text-[#14532D]';
+                }
+              });
+            }
+            var latStr = Math.abs(rd.target.lat).toFixed(1) + '°' + (rd.target.lat >= 0 ? 'N' : 'S');
+            var silMsg = quizLang === 'en'
+              ? rd.target.flag + ' ' + rd.target.name + ' (' + Math.round(rd.target.areaKm2).toLocaleString('en-US') + ' km²) — ' + rd.target.fact
+              : rd.target.flag + ' ' + rd.target.name + ' · ' + Math.round(rd.target.areaKm2).toLocaleString('en-US') + ' km² (' + latStr + ')';
+            showFeedback(ok, silMsg, compareBase + '?compare=' + rd.target.id + ',' + rd.target.benchmarkId);
+          });
+          optionButtons.push(btn);
+          optsWrap.appendChild(btn);
+        });
+      } else {
+        promptEl.textContent = dailyCopy.areaPrompt;
+        silWrap.classList.add('hidden');
+        optsWrap.classList.add('hidden');
+        duelWrap.classList.remove('hidden');
+        [0, 1].forEach(function (idx) {
+          var t = rd.pair[idx];
+          var card = root.querySelector('[data-rm-area-choice="' + idx + '"]');
+          card.className = 'group rounded-xl border-2 border-[#E4DCCB] bg-[#FBF7EE] p-4 text-left hover:border-[#0F3D5E] transition space-y-2';
+          root.querySelector('[data-rm-ac-flag="' + idx + '"]').textContent = t.flag;
+          root.querySelector('[data-rm-ac-lat="' + idx + '"]').textContent = Math.abs(t.lat).toFixed(1) + '°' + (t.lat >= 0 ? 'N' : 'S');
+          root.querySelector('[data-rm-ac-name="' + idx + '"]').textContent = t.name;
+          root.querySelector('[data-rm-ac-sub="' + idx + '"]').textContent = localContinent(t.continent) + ' · ' + t.capital;
+          var areaEl = root.querySelector('[data-rm-ac-area="' + idx + '"]');
+          areaEl.textContent = Math.round(t.areaKm2).toLocaleString('en-US') + ' km²';
+          areaEl.classList.add('hidden');
+        });
+      }
+    }
+
+    function showFeedback(ok, factText, compareHref) {
+      updateProgressTiles();
+      fbBadge.textContent = ok ? '✓ ' + dailyCopy.correct : '✕ ' + dailyCopy.wrong;
+      fbBadge.className = ok
+        ? 'font-mono-coord text-xs font-bold uppercase text-[#14532D]'
+        : 'font-mono-coord text-xs font-bold uppercase text-[#C84B31]';
+      fbFact.textContent = factText;
+      if (fbCompare && compareHref) fbCompare.href = compareHref;
+      nextBtn.textContent = curIdx === 4 ? dailyCopy.seeScorecard : dailyCopy.nextRound;
+      fbWrap.classList.remove('hidden');
+    }
+
+    [0, 1].forEach(function (idx) {
+      root.querySelector('[data-rm-area-choice="' + idx + '"]').addEventListener('click', function () {
+        if (answered) return;
+        var rd = rounds[curIdx];
+        if (!rd || rd.type !== 'area') return;
+        answered = true;
+        var picked = rd.pair[idx];
+        var other = rd.pair[1 - idx];
+        var ok = picked.areaKm2 >= other.areaKm2;
+        results.push(ok);
+        [0, 1].forEach(function (j) {
+          root.querySelector('[data-rm-ac-area="' + j + '"]').classList.remove('hidden');
+          var isBig = rd.pair[j].areaKm2 >= rd.pair[1 - j].areaKm2;
+          root.querySelector('[data-rm-area-choice="' + j + '"]').className = isBig
+            ? 'rounded-xl border-2 border-[#14532D] bg-[#ECF5EE] p-4 text-left space-y-2'
+            : (j === idx
+                ? 'rounded-xl border-2 border-[#C84B31] bg-[#FDF1ED] p-4 text-left space-y-2'
+                : 'rounded-xl border-2 border-[#E4DCCB] bg-[#FFFFFF] p-4 text-left opacity-75 space-y-2');
+        });
+        var big = picked.areaKm2 >= other.areaKm2 ? picked : other;
+        var small = picked.areaKm2 >= other.areaKm2 ? other : picked;
+        var ratio = (big.areaKm2 / small.areaKm2).toFixed(2);
+        showFeedback(ok, fmtAreaCompare(big, small, ratio), compareBase + '?compare=' + rd.pair[0].id + ',' + rd.pair[1].id);
+      });
+    });
+
+    hintBtn.addEventListener('click', function () {
+      var rd = rounds[curIdx];
+      if (!rd || rd.type !== 'silhouette') return;
+      var t = rd.target;
+      hintText.textContent = localContinent(t.continent) + ' · ' + Math.abs(t.lat).toFixed(1) + '°' + (t.lat >= 0 ? 'N' : 'S');
+    });
+
+    function showDone() {
+      playArea.classList.add('hidden');
+      doneArea.classList.remove('hidden');
+      var finalScore = results.filter(Boolean).length * 20;
+      if (!isPractice) {
+        var newStreak = saveStreak(results);
+        streakEl.textContent = String(newStreak);
+      }
+      root.querySelector('[data-rm-final-score]').textContent = String(finalScore);
+      var emojis = results.map(function (r) { return r ? '🟩' : '🟥'; }).join('');
+      root.querySelector('[data-rm-emoji-row]').textContent = emojis;
+      if (friendTarget && !isPractice) {
+        var stEl = root.querySelector('[data-rm-duel-status]');
+        if (finalScore > friendTarget.score) stEl.textContent = '🏆 ' + dailyCopy.duelBeat;
+        else if (finalScore === friendTarget.score) stEl.textContent = '🤝 ' + extraCopy.duelTied;
+        else stEl.textContent = dailyCopy.duelTarget + ' ' + friendTarget.score + '/100';
+      }
+      if (window.mfTrack && !isPractice) window.mfTrack('daily_complete', 'day' + dayNum + ':' + finalScore);
+    }
+
+    nextBtn.addEventListener('click', function () {
+      if (curIdx >= 4) showDone();
+      else {
+        curIdx++;
+        renderRound();
+      }
+    });
+
+    var practiceBtn = root.querySelector('[data-rm-practice-btn]');
+    if (practiceBtn) {
+      practiceBtn.addEventListener('click', function () {
+        isPractice = true;
+        rounds = buildRoundsWithRng(Math.random);
+        curIdx = 0;
+        results = [];
+        dayBadge.textContent = extraCopy.practiceBadge || 'PRACTICE';
+        doneArea.classList.add('hidden');
+        playArea.classList.remove('hidden');
+        renderRound();
+      });
+    }
+
+    function fallbackCopyText(value) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = value;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        ta.style.pointerEvents = 'none';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, value.length);
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Boolean(ok);
+      } catch (e) {
+        return false;
+      }
+    }
+    function safeCopyText(text) {
+      var value = String(text == null ? '' : text);
+      if (!value) return Promise.resolve(false);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        return navigator.clipboard.writeText(value).then(
+          function () { return true; },
+          function () { return fallbackCopyText(value); }
+        );
+      }
+      return Promise.resolve(fallbackCopyText(value));
+    }
+
+    var copyScoreBtn = root.querySelector('[data-rm-copy-score]');
+    copyScoreBtn.addEventListener('click', function () {
+      var finalScore = results.filter(Boolean).length * 20;
+      var emojis = results.map(function (r) { return r ? '🟩' : '🟥'; }).join('');
+      var pageUrl = location.origin + location.pathname;
+      var text = '🗺️ RealMapSize ' + dailyCopy.h1 + ' #' + dayNum + '\n' + emojis + ' ' + finalScore + '/100\n🔥 ' + dailyCopy.streakLabel + ': ' + streakEl.textContent + '\n' + pageUrl;
+      safeCopyText(text);
+      var orig = copyScoreBtn.textContent;
+      copyScoreBtn.textContent = '✓ ' + dailyCopy.copied;
+      setTimeout(function () { copyScoreBtn.textContent = orig; }, 1800);
+    });
+
+    var challengeBtn = root.querySelector('[data-rm-challenge-btn]');
+    challengeBtn.addEventListener('click', function () {
+      var finalScore = Math.max(0, Math.min(100, results.filter(Boolean).length * 20));
+      var u = new URL(location.origin + location.pathname);
+      u.searchParams.set('challenge', 'atlas:' + dayNum + ':' + finalScore);
+      safeCopyText(u.toString());
+      var orig = challengeBtn.textContent;
+      challengeBtn.textContent = '✓ ' + dailyCopy.challengeCopied;
+      setTimeout(function () { challengeBtn.textContent = orig; }, 1800);
+    });
+
+    if (stInit.todayResults && Array.isArray(stInit.todayResults) && stInit.todayResults.length === 5) {
+      results = stInit.todayResults.slice();
+      curIdx = 4;
+      updateProgressTiles();
+      showDone();
+    } else {
+      renderRound();
+    }
+  })();
+</script>

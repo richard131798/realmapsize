@@ -1,0 +1,197 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import ContextualGearStrip from '../../components/ContextualGearStrip.astro';
+import { SITE } from '../../config/site';
+import { COMPARISONS, CATEGORY_LABELS, type ComparisonCategory } from '../../data/comparisons';
+
+const categories: ComparisonCategory[] = [
+  'mercator-myths',
+  'us-states',
+  'giants',
+  'islands',
+  'europe-vs-world',
+  'asia-americas',
+];
+
+const canonical = `${SITE.url}/size/`;
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: `All ${COMPARISONS.length} Size Comparisons`, item: canonical },
+  ],
+};
+
+const listLd = {
+  '@context': 'https://schema.org',
+  '@type': 'ItemList',
+  name: `${COMPARISONS.length} True Country & US State Size Comparisons`,
+  numberOfItems: COMPARISONS.length,
+  itemListElement: COMPARISONS.map((c, idx) => ({
+    '@type': 'ListItem',
+    position: idx + 1,
+    name: `${c.a.name} vs ${c.b.name}`,
+    url: `${SITE.url}/size/${c.slug}/`,
+  })),
+};
+
+const faqs = [
+  {
+    q: `How are these ${COMPARISONS.length} country and US state comparisons calculated?`,
+    a: 'Every pair uses verified 2026 UN and World Bank land-area figures alongside spherical cos(latitude) drag scaling so outlines resize accurately when dragged north or south.',
+  },
+  {
+    q: 'Which comparison shows the biggest Mercator projection illusion?',
+    a: 'Greenland vs Africa shows a 10.14× polar area stretch against near-0% equatorial stretch, turning Africa’s 14.02× real area lead into a near 1:1 illusion on flat wall maps.',
+  },
+  {
+    q: `Can I build a custom comparison not listed in these ${COMPARISONS.length} pairs?`,
+    a: 'Yes. Open our Side-by-Side Comparator (/compare/) to pick any 1 to 4 territories from all 44 countries, US states, Africa, and Europe, then copy a shareable ?compare= URL.',
+  },
+];
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title="65 True Country & US State Size Duels | RealMapSize"
+  description="Browse 65 preloaded true-scale map comparisons including Japan vs California, Greenland vs Africa, and Texas vs Europe with exact Mercator ratios."
+  canonical={canonical}
+  pageType="size-index"
+  hideNextSteps={true}
+  jsonLd={[listLd, breadcrumbLd, faqLd]}
+>
+  <section class="rm-graticule-bg border-b border-[#E4DCCB] py-8 sm:py-10">
+    <div class="mx-auto max-w-6xl px-3 sm:px-6 space-y-3">
+      <span class="rm-badge">{COMPARISONS.length} Preloaded True-Scale Duels · 2026 UN Data</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">
+        All {COMPARISONS.length} Country &amp; US State Size Comparisons
+      </h1>
+      <p class="text-sm text-[#5A6572] max-w-3xl leading-relaxed">
+        Explore our complete catalog of {COMPARISONS.length} high-interest geographic duels. Each page opens a preloaded drag-and-drop Mercator overlay, verified area ratio table, flight-time context, and instant 1080×1080 or 1080×1920 PNG poster export.
+      </p>
+      <div class="flex flex-wrap items-center gap-2 pt-1">
+        <input
+          type="search"
+          name="filter_comparisons"
+          data-rm-size-filter
+          placeholder={`Filter ${COMPARISONS.length} comparisons (e.g. Japan, Texas, Greenland, UK)…`}
+          class="w-full sm:w-80 rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] px-3.5 py-2 text-xs sm:text-sm text-[#1A222C] focus:border-[#0F3D5E] focus:outline-none"
+        />
+        <a href="/compare/" class="rm-btn-primary px-4 py-2 text-xs">Build Custom Comparison →</a>
+        <a href="/atlas/" class="rm-btn-secondary px-4 py-2 text-xs">Browse 44 Territories →</a>
+      </div>
+    </div>
+  </section>
+
+  <AdSlot slot="below-tool" />
+
+  <section class="mx-auto max-w-6xl px-3 py-8 sm:px-6 space-y-8">
+    {categories.map((cat) => {
+      const items = COMPARISONS.filter((c) => c.category === cat);
+      return (
+        <div class="space-y-3" data-rm-cat-group>
+          <div class="flex items-center justify-between border-b border-[#E4DCCB] pb-2">
+            <h2 class="font-display text-2xl sm:text-3xl text-[#1A222C]">
+              {CATEGORY_LABELS[cat]}
+            </h2>
+            <span class="font-mono-coord text-xs font-bold text-[#5A6572]">{items.length} pairs</span>
+          </div>
+          <div class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-3">
+            {items.map((p) => (
+              <a
+                href={`/size/${p.slug}/`}
+                data-rm-pair-card={`${p.a.name} ${p.b.name} ${p.slug}`.toLowerCase()}
+                class="rm-card rm-card-hover p-4 flex flex-col justify-between gap-2 transition"
+              >
+                <div class="flex items-center justify-between gap-2">
+                  <span class="text-sm font-bold text-[#1A222C]">
+                    {p.a.flag} {p.a.shortName} vs {p.b.flag} {p.b.shortName}
+                  </span>
+                  <span class="rm-badge rm-badge-terracotta">{p.ratio}×</span>
+                </div>
+                <p class="text-xs text-[#5A6572] leading-relaxed">
+                  {p.larger.shortName} is {p.ratio}× larger (+{p.pctDiff}%) than {p.smaller.shortName}; Mercator shifts apparent area by {p.apparentRatioShift}×.
+                </p>
+              </a>
+            ))}
+          </div>
+        </div>
+      );
+    })}
+
+    <!-- Quick Summary Table -->
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Top 10 Highest Mercator Illusion Shifts</h2>
+      <div class="overflow-x-auto">
+        <table class="w-full text-left border-collapse text-xs sm:text-sm">
+          <thead>
+            <tr class="border-b border-[#E4DCCB] bg-[#F4EDE0] font-mono-coord text-[11px] uppercase text-[#0F3D5E]">
+              <th class="py-2 px-3">Comparison</th>
+              <th class="py-2 px-3">True Area Ratio</th>
+              <th class="py-2 px-3">Apparent Mercator Shift</th>
+              <th class="py-2 px-3">Interactive Map</th>
+            </tr>
+          </thead>
+          <tbody class="divide-y divide-[#E4DCCB]">
+            {COMPARISONS.slice()
+              .sort((x, y) => y.apparentRatioShift - x.apparentRatioShift)
+              .slice(0, 10)
+              .map((p) => (
+                <tr>
+                  <td class="py-2 px-3 font-semibold text-[#1A222C]">{p.a.flag} {p.a.shortName} vs {p.b.flag} {p.b.shortName}</td>
+                  <td class="py-2 px-3 font-mono-coord text-[#14532D] font-bold">{p.larger.shortName} {p.ratio}× (+{p.pctDiff}%)</td>
+                  <td class="py-2 px-3 font-mono-coord text-[#C84B31] font-bold">{p.apparentRatioShift}× bias</td>
+                  <td class="py-2 px-3"><a href={`/size/${p.slug}/`} class="font-mono-coord text-xs font-bold text-[#0F3D5E] hover:underline">Open →</a></td>
+                </tr>
+              ))}
+          </tbody>
+        </table>
+      </div>
+      <ul class="list-disc pl-5 space-y-1 text-xs sm:text-sm text-[#5A6572] pt-2">
+        <li>All {COMPARISONS.length} pages preload accurate 2026 UN/World Bank land areas in both km² and sq mi.</li>
+        <li>Every comparison includes rotation controls (-180° to +180°) and 1080×1920 / 1080×1080 poster export.</li>
+        <li>Jump straight to <a href="/daily/" class="text-[#0F3D5E] font-semibold underline">Daily Atlas Duel</a> or <a href="/maps/" class="text-[#0F3D5E] font-semibold underline">Cartography Guides</a> to deepen your intuition.</li>
+      </ul>
+    </div>
+
+    <div class="rm-card p-5 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Frequently Asked Questions</h2>
+      <div class="space-y-2.5">
+        {faqs.map((f) => (
+          <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/70 p-3.5 space-y-1">
+            <h3 class="font-sans text-sm font-bold text-[#1A222C]">{f.q}</h3>
+            <p class="text-xs sm:text-sm text-[#5A6572]">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </div>
+  </section>
+
+  <ContextualGearStrip lang="en" context="comparison" />
+
+  <script is:inline>
+    (function () {
+      var input = document.querySelector('[data-rm-size-filter]');
+      if (!input) return;
+      input.addEventListener('input', function () {
+        var q = (input.value || '').trim().toLowerCase();
+        document.querySelectorAll('[data-rm-pair-card]').forEach(function (card) {
+          var hay = card.dataset.rmPairCard || '';
+          card.style.display = !q || hay.indexOf(q) !== -1 ? '' : 'none';
+        });
+      });
+    })();
+  </script>
+</BaseLayout>

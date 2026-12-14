@@ -1,0 +1,11 @@
+---
+import DailyView from '../../components/DailyView.astro';
+import { NON_EN_LOCALES, type LocaleCode } from '../../data/locales';
+
+export function getStaticPaths() {
+  return NON_EN_LOCALES.map((lang) => ({ params: { lang } }));
+}
+
+const lang = Astro.params.lang as LocaleCode;
+---
+<DailyView lang={lang} />

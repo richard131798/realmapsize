@@ -1,0 +1,535 @@
+---
+import crypto from 'node:crypto';
+import '../styles/global.css';
+import { SITE } from '../config/site';
+import NextStepStrip, { type NextStepItem } from '../components/NextStepStrip.astro';
+import { ALL_LOCALES, LOCALES, localeHref, type LocaleCode } from '../data/locales';
+
+interface HreflangItem {
+  hreflang: string;
+  href: string;
+}
+
+interface Props {
+  title?: string;
+  description?: string;
+  canonical?: string;
+  noindex?: boolean;
+  ogImage?: string;
+  pageType?: string;
+  lang?: LocaleCode;
+  langSwitchSubpath?: '/' | '/daily/' | '/flag-quiz/';
+  hreflangs?: HreflangItem[];
+  nextSteps?: NextStepItem[];
+  hideNextSteps?: boolean;
+  jsonLd?: Record<string, unknown> | Record<string, unknown>[];
+}
+
+const {
+  title = `${SITE.name} — ${SITE.tagline}`,
+  description = SITE.description,
+  canonical,
+  noindex = false,
+  ogImage = `${SITE.url}/og-cover.png`,
+  pageType,
+  lang = 'en',
+  langSwitchSubpath = '/',
+  hreflangs = [],
+  nextSteps,
+  hideNextSteps = false,
+  jsonLd,
+} = Astro.props;
+
+const loc = LOCALES[lang] || LOCALES.en;
+const fullTitle =
+  title.includes(SITE.name) || title.length > 56 ? title : `${title} | ${SITE.name}`;
+const rawDesc = String(description || SITE.description || '').replace(/\s+/g, ' ').trim();
+const safeDescription =
+  rawDesc.length > 156
+    ? rawDesc.slice(0, 155).replace(/\s+\S*$/, '').replace(/[,;:\s-]+$/, '') + '…'
+    : rawDesc;
+const cleanPathname =
+  Astro.url.pathname.replace(/\/index\.html$/i, '/').replace(/\.html$/i, '') || '/';
+const canonicalUrl = canonical || new URL(cleanPathname, SITE.url).toString();
+const homeHref = localeHref(lang, '/');
+const dailyHref = localeHref(lang, '/daily/');
+const flagHref = localeHref(lang, '/flag-quiz/');
+const jsonLdList = jsonLd ? (Array.isArray(jsonLd) ? jsonLd : [jsonLd]) : [];
+const mfTelemetryDomain = String(SITE.domain || '').trim().toLowerCase();
+const mfTelemetrySlug = String((SITE as any).slug || mfTelemetryDomain.split('.')[0] || '').trim();
+const mfTelemetryToken = `pk_${crypto.createHash('sha256').update(`mf-m:${mfTelemetryDomain || mfTelemetrySlug}`).digest('hex').slice(0, 20)}`;
+---
+
+<!doctype html>
+<html lang={loc.htmlLang} data-mf-page={pageType}>
+  <head>
+    <meta charset="UTF-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+    <style is:inline>
+      html.mf-embed header,
+      html.mf-embed footer,
+      html.mf-embed .mf-embed-hide { display: none !important; }
+      html.mf-embed main { padding-top: 0.35rem; padding-bottom: 2.75rem; }
+      .rm-embed-bar { display: none; }
+      html.mf-embed .rm-embed-bar { display: flex !important; }
+    </style>
+    <script is:inline>
+      try { if (new URLSearchParams(location.search).get('embed') === '1') document.documentElement.classList.add('mf-embed'); } catch (e) {}
+    </script>
+    <title>{fullTitle}</title>
+    <meta name="description" content={safeDescription} />
+    <link rel="canonical" href={canonicalUrl} />
+    {hreflangs.map((h) => (
+      <link rel="alternate" hreflang={h.hreflang} href={h.href} />
+    ))}
+    <link rel="ai-catalog" href="/.well-known/ai-catalog.json" />
+    <link rel="icon" type="image/svg+xml" href="/favicon.svg" />
+    <link rel="icon" href="/favicon.ico" sizes="32x32" />
+    <link rel="preconnect" href="https://fonts.googleapis.com" />
+    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+    <link
+      href="https://fonts.googleapis.com/css2?family=Instrument+Serif:ital@0;1&family=JetBrains+Mono:wght@500;700&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+      rel="stylesheet"
+    />
+    {noindex && <meta name="robots" content="noindex, nofollow" />}
+    <meta property="og:type" content="website" />
+    <meta property="og:site_name" content={SITE.name} />
+    <meta property="og:title" content={fullTitle} />
+    <meta property="og:description" content={safeDescription} />
+    <meta property="og:url" content={canonicalUrl} />
+    <meta property="og:image" content={ogImage} />
+    <meta property="og:image:width" content="1200" />
+    <meta property="og:image:height" content="630" />
+    <meta name="twitter:card" content="summary_large_image" />
+    <meta name="twitter:title" content={fullTitle} />
+    <meta name="twitter:description" content={safeDescription} />
+    <meta name="twitter:image" content={ogImage} />
+    {jsonLdList.map((schema) => (
+      <script type="application/ld+json" set:html={JSON.stringify(schema).replace(/</g, '\\u003c')} />
+    ))}
+    <script is:inline>
+      (function () {
+        try {
+          var REF_MAP = {
+            a: 'blog:writeas', b: 'backlink:dir', c: 'blog:github_gist', d: 'blog:devto', e: 'social:pixelfed', f: 'social:facebook', g: 'social:gumroad', h: 'blog:hashnode', i: 'video:instagram', j: 'social:lemmy', k: 'video:tiktok', l: 'social:linkedin', m: 'blog:medium', n: 'blog:buttondown', o: 'social:discord', p: 'social:pinterest', q: 'social:misskey', r: 'blog:telegraph', s: 'social:mastodon', t: 'social:tumblr', u: 'social:bluesky', v: 'video:pinterest', w: 'blog:wordpress', x: 'social:x', y: 'video:youtube', z: 'blog:ghost', tg: 'social:telegram', ss: 'blog:substack',
+            'chatgpt.com': 'seo:chatgpt', chatgpt: 'seo:chatgpt', 'perplexity.ai': 'seo:perplexity', perplexity: 'seo:perplexity',
+            'claude.ai': 'seo:claude', claude: 'seo:claude', 'gemini.google.com': 'seo:gemini', gemini: 'seo:gemini',
+            'copilot.microsoft.com': 'seo:copilot', copilot: 'seo:copilot',
+            devto: 'blog:devto', hn: 'blog:hashnode', hashnode: 'blog:hashnode', wp: 'blog:wordpress', wordpress: 'blog:wordpress', md: 'blog:medium', medium: 'blog:medium', substack: 'blog:substack', telegraph: 'blog:telegraph', gist: 'blog:github_gist', writeas: 'blog:writeas', ghost: 'blog:ghost', buttondown: 'blog:buttondown', quora: 'blog:quora', blog: 'blog:other',
+            pin: 'social:pinterest', fb: 'social:facebook', facebook: 'social:facebook', pinterest: 'social:pinterest', tb: 'social:tumblr', tumblr: 'social:tumblr', mstd: 'social:mastodon', mastodon: 'social:mastodon', bsky: 'social:bluesky', bluesky: 'social:bluesky', telegram: 'social:telegram', gm: 'social:gumroad', gumroad: 'social:gumroad', li: 'social:linkedin', linkedin: 'social:linkedin', discord: 'social:discord', lemmy: 'social:lemmy', pixelfed: 'social:pixelfed', misskey: 'social:misskey', xcom: 'social:x', twitter: 'social:x', reddit: 'social:reddit', hackernews: 'social:hackernews', social: 'social:other',
+            yt: 'video:youtube', youtube: 'video:youtube', tt: 'video:tiktok', tiktok: 'video:tiktok', ig: 'video:instagram', instagram: 'video:instagram', pinv: 'video:pinterest', video: 'video:other',
+            backlink: 'backlink:dir', producthunt: 'backlink:producthunt', ph: 'backlink:producthunt', saashub: 'backlink:saashub', alternativeto: 'backlink:alternativeto', uneed: 'backlink:uneed', gravatar: 'backlink:gravatar'
+          };
+          var isNewSession = false;
+          var sid = '';
+          try {
+            sid = sessionStorage.getItem('mf_sid') || '';
+            if (!sid || sid.length < 6) {
+              isNewSession = true;
+              sid = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 10);
+              sessionStorage.setItem('mf_sid', sid);
+            }
+          } catch (e) {
+            isNewSession = true;
+            sid = (Math.random().toString(36).slice(2) + Math.random().toString(36).slice(2)).slice(0, 10);
+          }
+          window.__mfSid = sid;
+          var lp = location.pathname;
+          try {
+            var storedLp = sessionStorage.getItem('mf_lp') || '';
+            if (!storedLp) { sessionStorage.setItem('mf_lp', lp.slice(0, 100)); }
+            else { lp = storedLp; }
+          } catch (e) {}
+          window.__mfLp = lp;
+          var u = new URL(location.href);
+          var rawRefParam = (u.searchParams.get('r') || u.searchParams.get('ref') || u.searchParams.get('utm_source') || '').toLowerCase().trim();
+          var extRef = '';
+          if (document.referrer) {
+            try {
+              var ru = new URL(document.referrer);
+              var rHost = ru.hostname.toLowerCase().replace(/^www\./, '');
+              var ownH = location.hostname.toLowerCase().replace(/^www\./, '');
+              if (rHost && rHost !== ownH && rHost !== 'localhost' && rHost !== '127.0.0.1') {
+                extRef = document.referrer.slice(0, 140);
+              }
+            } catch (e) {}
+          }
+          var classifyExt = function (refUrl, landingPath) {
+            try {
+              var rh = new URL(refUrl).hostname.toLowerCase().replace(/^www\./, '');
+              if (/(google\.|bing\.com|duckduckgo\.com|yahoo\.com|yandex\.|baidu\.com|chatgpt\.com|perplexity\.ai|claude\.ai|gemini\.google\.com|copilot\.microsoft\.com|search\.brave\.com|ecosia\.org|kagi\.com)/.test(rh)) return 'seo:' + rh + '|lp:' + landingPath;
+              if (/(dev\.to|hashnode\.com|medium\.com|wordpress\.com|substack\.com|telegra\.ph|gist\.github\.com|write\.as|quora\.com)/.test(rh)) return 'blog:' + rh + '|lp:' + landingPath;
+              if (/(youtube\.com|youtu\.be|tiktok\.com|instagram\.com)/.test(rh)) return 'video:' + rh + '|lp:' + landingPath;
+              if (/(pinterest\.|pin\.it|tumblr\.com|mastodon|bsky\.app|gumroad\.com|t\.me|telegram|twitter\.com|x\.com|t\.co|reddit\.com|redd\.it|facebook\.com|fb\.me|linkedin\.com|lnkd\.in|news\.ycombinator\.com)/.test(rh)) return 'social:' + rh + '|lp:' + landingPath;
+              return 'backlink:' + rh + '|lp:' + landingPath;
+            } catch (e) { return ''; }
+          };
+          var attr = '';
+          if (rawRefParam) {
+            var m = rawRefParam.match(/^([a-z]{1,2})(\d+)$/) || rawRefParam.match(/^([a-z0-9_.-]+?)(?:-([a-z0-9]+))?$/);
+            var baseKey = REF_MAP[rawRefParam] ? rawRefParam : (m ? m[1] : rawRefParam);
+            var postTag = !REF_MAP[rawRefParam] && m && m[2] ? ('#' + m[2]) : '';
+            var mapped = REF_MAP[baseKey] || ('social:' + baseKey.slice(0, 20));
+            attr = mapped + postTag + '|lp:' + lp;
+            try { localStorage.setItem('mf_attr', attr.slice(0, 195)); localStorage.setItem('mf_attr_exp', String(Date.now() + 14 * 86400000)); } catch (e) {}
+            try { sessionStorage.setItem('mf_attr', attr.slice(0, 195)); } catch (e) {}
+            u.searchParams.delete('r'); u.searchParams.delete('ref'); u.searchParams.delete('utm_source'); u.searchParams.delete('utm_medium'); u.searchParams.delete('utm_campaign');
+            history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + (u.hash || ''));
+          } else {
+            try { var exp = Number(localStorage.getItem('mf_attr_exp') || 0); if (exp && Date.now() < exp) attr = localStorage.getItem('mf_attr') || ''; } catch (e) {}
+            if (!attr) { try { attr = sessionStorage.getItem('mf_attr') || ''; } catch (e) {} }
+            if (extRef && (!attr || isNewSession)) {
+              var nextAttr = classifyExt(extRef, lp);
+              if (nextAttr) {
+                attr = nextAttr;
+                try { localStorage.setItem('mf_attr', attr.slice(0, 195)); localStorage.setItem('mf_attr_exp', String(Date.now() + 14 * 86400000)); } catch (e) {}
+                try { sessionStorage.setItem('mf_attr', attr.slice(0, 195)); } catch (e) {}
+              }
+            }
+          }
+          window.__mfAttr = attr;
+          var qaFlag = u.searchParams.get('mf_qa');
+          if (qaFlag === '1' || qaFlag === '0') {
+            try {
+              if (qaFlag === '1') localStorage.setItem('mf_is_admin', '1');
+              else localStorage.removeItem('mf_is_admin');
+            } catch (e) {}
+            u.searchParams.delete('mf_qa');
+            history.replaceState(null, '', u.pathname + (u.search ? u.search : '') + (u.hash || ''));
+          }
+          var isAdm = false;
+          try { isAdm = localStorage.getItem('mf_is_admin') === '1'; } catch (e) {}
+          window.__mfIsAdmin = isAdm;
+          var patchGoLink = function (ev) {
+            try {
+              var a = ev.target && ev.target.closest ? ev.target.closest('a[href^="/api/go"]') : null;
+              if (!a) return;
+              var gu = new URL(a.getAttribute('href'), location.origin);
+              if (sid && !gu.searchParams.get('sid')) gu.searchParams.set('sid', sid);
+              if (attr && !gu.searchParams.get('attr')) gu.searchParams.set('attr', attr);
+              if (isAdm) gu.searchParams.set('adm', '1');
+              a.setAttribute('href', gu.pathname + gu.search);
+            } catch (e) {}
+          };
+          ['pointerdown', 'focusin', 'auxclick', 'click'].forEach(function (t) {
+            document.addEventListener(t, patchGoLink, true);
+          });
+          if (window.fetch) {
+            var origFetch = window.fetch.bind(window);
+            window.fetch = function (input, init) {
+              try {
+                var urlStr = typeof input === 'string' ? input : (input && input.url) || '';
+                if (urlStr.indexOf('/api/track') !== -1) {
+                  if (isAdm) {
+                    return Promise.resolve(new Response('{"ok":true,"skipped":"admin"}', { status: 200, headers: { 'Content-Type': 'application/json' } }));
+                  }
+                  if (init && typeof init.body === 'string') {
+                    var obj = JSON.parse(init.body);
+                    var changed = false;
+                    var fallbackRef = attr || (lp ? ('direct|lp:' + lp) : '');
+                    if (!obj.referrer && fallbackRef) { obj.referrer = fallbackRef; changed = true; }
+                    if (!obj.sid && sid) { obj.sid = sid; changed = true; }
+                    if (changed) init = Object.assign({}, init, { body: JSON.stringify(obj) });
+                  }
+                }
+              } catch (e) {}
+              return origFetch(input, init);
+            };
+          }
+          window.mfTrack = function (type, meta) {
+            try {
+              if (window.__mfIsAdmin) return;
+              fetch('/api/track', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                keepalive: true,
+                body: JSON.stringify({ type: String(type || 'tool_interact').slice(0, 48), path: location.pathname, meta: String(meta || '').slice(0, 80) }),
+              }).catch(function () {});
+            } catch (e) {}
+          };
+        } catch (e) {}
+      })();
+    </script>
+  </head>
+  <body class="min-h-screen antialiased flex flex-col bg-[#FBF7EE] text-[#1A222C]">
+    <header class="sticky top-0 z-40 border-b border-[#E4DCCB] bg-[#FBF7EE]/95 backdrop-blur">
+      <div class="mx-auto flex max-w-6xl items-center justify-between gap-2 px-3 py-2.5 sm:px-6">
+        <a href={homeHref} class="flex items-center gap-2 shrink-0 min-w-0 group">
+          <span class="flex h-8 w-8 shrink-0 items-center justify-center rounded-lg bg-[#0F3D5E] text-[#FBF7EE] shadow-xs">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" aria-hidden="true">
+              <circle cx="12" cy="12" r="9" stroke="#FBF7EE" stroke-width="1.8" />
+              <ellipse cx="12" cy="12" rx="4.5" ry="9" stroke="#FBF7EE" stroke-opacity="0.7" stroke-width="1.5" />
+              <line x1="3" y1="12" x2="21" y2="12" stroke="#C84B31" stroke-width="2" />
+            </svg>
+          </span>
+          <div class="leading-none">
+            <span class="font-display text-xl sm:text-2xl font-normal tracking-tight text-[#1A222C]">
+              RealMapSize
+            </span>
+          </div>
+        </a>
+
+        <nav aria-label="Primary" class="flex items-center gap-1.5 sm:gap-4 text-xs sm:text-sm font-semibold text-[#5A6572]">
+          <a href="/compare/" class="hidden md:inline hover:text-[#0F3D5E] transition">{loc.nav.compare}</a>
+          <a href="/atlas/" class="hidden lg:inline hover:text-[#0F3D5E] transition">{loc.nav.atlas}</a>
+          <a href={dailyHref} class="hidden sm:inline hover:text-[#0F3D5E] transition">{loc.nav.daily}</a>
+          <a href={flagHref} class="hidden md:inline hover:text-[#0F3D5E] transition">{loc.nav.flagQuiz}</a>
+          <a href="/maps/" class="hidden lg:inline hover:text-[#0F3D5E] transition">{loc.nav.maps}</a>
+
+          <details class="relative">
+            <summary
+              aria-label="Language"
+              class="list-none cursor-pointer rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] px-2 py-1 font-mono-coord text-[11px] font-bold text-[#0F3D5E] hover:border-[#0F3D5E] select-none"
+            >
+              {loc.shortLabel} ▾
+            </summary>
+            <div class="absolute right-0 mt-2 w-36 rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] p-1.5 shadow-lg z-50 flex flex-col gap-0.5 text-xs">
+              {ALL_LOCALES.map((code) => {
+                const l = LOCALES[code];
+                const target = localeHref(code, langSwitchSubpath);
+                return (
+                  <a
+                    href={target}
+                    class={`rounded px-2.5 py-1.5 font-medium transition ${code === lang ? 'bg-[#EEF4F8] text-[#0F3D5E] font-bold' : 'text-[#1A222C] hover:bg-[#F4EDE0]'}`}
+                  >
+                    {l.label}
+                  </a>
+                );
+              })}
+            </div>
+          </details>
+
+          <a href={dailyHref} class="rm-btn-primary px-2.5 sm:px-3 py-1.5 text-xs whitespace-nowrap">
+            {loc.nav.daily}
+          </a>
+
+          <details class="relative lg:hidden">
+            <summary
+              aria-label={loc.nav.menu}
+              class="list-none cursor-pointer rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] px-2.5 py-1 text-sm font-bold text-[#1A222C] select-none"
+            >
+              ☰
+            </summary>
+            <div class="absolute right-0 mt-2 w-52 rounded-lg border border-[#E4DCCB] bg-[#FFFFFF] p-2 shadow-xl z-50 flex flex-col gap-0.5 text-sm">
+              <a href="/compare/" class="rounded px-3 py-2 font-semibold text-[#0F3D5E] hover:bg-[#F4EDE0]">{loc.nav.compare}</a>
+              <a href="/atlas/" class="rounded px-3 py-2 font-medium text-[#1A222C] hover:bg-[#F4EDE0]">{loc.nav.atlas}</a>
+              <a href={dailyHref} class="rounded px-3 py-2 font-medium text-[#1A222C] hover:bg-[#F4EDE0]">{loc.nav.daily}</a>
+              <a href={flagHref} class="rounded px-3 py-2 font-medium text-[#1A222C] hover:bg-[#F4EDE0]">{loc.nav.flagQuiz}</a>
+              <a href="/maps/" class="rounded px-3 py-2 font-medium text-[#1A222C] hover:bg-[#F4EDE0]">{loc.nav.maps}</a>
+              <a href="/embed/" class="rounded px-3 py-2 font-medium text-[#5A6572] hover:bg-[#F4EDE0]">{loc.nav.embed}</a>
+              <a href="/about/" class="rounded px-3 py-2 font-medium text-[#5A6572] hover:bg-[#F4EDE0]">{loc.nav.about}</a>
+            </div>
+          </details>
+        </nav>
+      </div>
+    </header>
+
+    <main class="flex-1">
+      <slot />
+    </main>
+
+    <div class="mf-embed-hide">
+      <NextStepStrip items={nextSteps} hide={hideNextSteps || pageType === '404' || lang !== 'en'} />
+    </div>
+
+    <footer class="border-t border-[#E4DCCB] bg-[#F4EDE0] py-9 text-xs text-[#5A6572]">
+      <div class="mx-auto max-w-6xl px-4 sm:px-6 space-y-6">
+        <div class="grid grid-cols-1 md:grid-cols-3 gap-6">
+          <div class="space-y-2">
+            <a href={homeHref} class="font-display text-xl text-[#1A222C]">RealMapSize</a>
+            <p class="leading-relaxed text-[#5A6572]">{loc.footer.tagline}</p>
+          </div>
+          <div class="space-y-2">
+            <div class="font-mono-coord text-[10px] font-bold uppercase tracking-wider text-[#0F3D5E]">{loc.nav.atlas}</div>
+            <div class="flex flex-wrap gap-x-4 gap-y-1.5 font-medium">
+              <a href="/compare/" class="hover:text-[#0F3D5E]">{loc.nav.compare}</a>
+              <a href="/atlas/" class="hover:text-[#0F3D5E]">{loc.nav.atlas}</a>
+              <a href={dailyHref} class="hover:text-[#0F3D5E]">{loc.nav.daily}</a>
+              <a href={flagHref} class="hover:text-[#0F3D5E]">{loc.nav.flagQuiz}</a>
+              <a href="/maps/" class="hover:text-[#0F3D5E]">{loc.nav.maps}</a>
+              <a href="/embed/" class="hover:text-[#0F3D5E]">{loc.footer.embed}</a>
+            </div>
+          </div>
+          <div class="space-y-2">
+            <div class="font-mono-coord text-[10px] font-bold uppercase tracking-wider text-[#0F3D5E]">{loc.footer.languages}</div>
+            <div class="flex flex-wrap gap-x-3 gap-y-1.5">
+              {ALL_LOCALES.map((code) => (
+                <a
+                  href={localeHref(code, langSwitchSubpath)}
+                  class={code === lang ? 'font-bold text-[#0F3D5E] underline' : 'hover:text-[#0F3D5E]'}
+                >
+                  {LOCALES[code].label}
+                </a>
+              ))}
+            </div>
+          </div>
+        </div>
+        <div class="flex flex-wrap items-center justify-between gap-4 border-t border-[#E4DCCB] pt-4">
+          <span>© {SITE.year} {SITE.name} ({SITE.domain})</span>
+          <div class="flex flex-wrap items-center gap-4">
+            <a href="/about/" class="hover:text-[#0F3D5E]">{loc.footer.about}</a>
+            <a href="/privacy/" class="hover:text-[#0F3D5E]">{loc.footer.privacy}</a>
+            <a href="/terms/" class="hover:text-[#0F3D5E]">{loc.footer.terms}</a>
+            <a href="/refund/" class="hover:text-[#0F3D5E]">{loc.footer.refund}</a>
+          </div>
+        </div>
+      </div>
+    </footer>
+
+    <!-- Compact attribution bar shown ONLY in ?embed=1 iframe mode -->
+    <div class="rm-embed-bar fixed bottom-0 inset-x-0 z-50 items-center justify-between border-t border-[#E4DCCB] bg-[#FBF7EE]/95 px-3 py-1.5 text-[11px] font-semibold text-[#5A6572] backdrop-blur">
+      <span>{loc.footer.embedBar}</span>
+      <a
+        href="https://realmapsize.com/atlas/?r=embed"
+        target="_blank"
+        rel="noopener"
+        class="font-mono-coord text-[#0F3D5E] hover:underline"
+      >
+        {loc.footer.openAtlas}
+      </a>
+    </div>
+
+    <script is:inline>
+      (function () {
+        var isQa = location.search.indexOf('mf_qa=1') !== -1;
+        try { if (localStorage.getItem('mf_is_admin') === '1') isQa = true; } catch (e) {}
+        if (!isQa && !location.pathname.startsWith('/admin') && document.documentElement.dataset.mfPage !== '404') {
+          fetch('/api/track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({ type: 'pageview', path: location.pathname, referrer: window.__mfAttr || '' }),
+          }).catch(function () {});
+          var fireToolInteract = function (ev) {
+            try {
+              if (sessionStorage.getItem('mf_tool_sent')) return;
+              var el = ev && ev.target;
+              if (!el || !el.closest || !el.closest('main')) return;
+              var tag = (el.tagName || '').toLowerCase();
+              if (tag !== 'input' && tag !== 'select' && tag !== 'textarea') return;
+              if ((el.type || '').toLowerCase() === 'search') return;
+              sessionStorage.setItem('mf_tool_sent', '1');
+              fetch('/api/track', {
+                method: 'POST',
+                headers: { 'Content-Type': 'application/json' },
+                keepalive: true,
+                body: JSON.stringify({ type: 'tool_interact', path: location.pathname, meta: el.name || el.id || tag }),
+              }).catch(function () {});
+            } catch (e) {}
+          };
+          document.addEventListener('change', fireToolInteract, true);
+          document.addEventListener('input', fireToolInteract, true);
+        }
+        window.addEventListener('error', function (e) {
+          try {
+            if (sessionStorage.getItem('mf_err_sent')) return;
+            sessionStorage.setItem('mf_err_sent', '1');
+          } catch (err) {}
+          fetch('/api/track', {
+            method: 'POST',
+            headers: { 'Content-Type': 'application/json' },
+            keepalive: true,
+            body: JSON.stringify({ type: 'js_error', path: location.pathname, meta: String((e && e.message) || 'error').slice(0, 140) }),
+          }).catch(function () {});
+        });
+      })();
+    </script>
+    <script is:inline data-m="1" define:vars={{ mfTelemetryToken, mfTelemetrySlug, mfTelemetryDomain }}>
+      (function () {
+        try {
+          if (window.__mfPhBooted) return;
+          if (location.pathname.indexOf('/admin') === 0 || navigator.webdriver) return;
+          if (location.search.indexOf('mf_qa=1') !== -1) return;
+          try { if (localStorage.getItem('mf_is_admin') === '1') return; } catch (e) {}
+          window.__mfPhBooted = 1;
+          var loaded = false, capQ = [], lastCkTs = 0, lastTcTs = 0;
+          function cap(ev, props, opts) {
+            var p = props || {};
+            p.site_slug = mfTelemetrySlug;
+            p.site_domain = mfTelemetryDomain;
+            if (!loaded && (ev === 'checkout_click' || ev === 'tool_complete' || ev === 'mf_outbound_cta')) initM();
+            if (window.posthog && typeof window.posthog.capture === 'function') window.posthog.capture(ev, p, opts);
+            else if (capQ.length < 40) capQ.push([ev, p, opts]);
+          }
+          function emitTc(props) { var n = Date.now(); if (n - lastTcTs < 1500) return; lastTcTs = n; cap('tool_complete', props, { send_instantly: true }); }
+          window.__mfCap = cap;
+          function initM() {
+            if (loaded) return; loaded = true;
+            !function(t,e){var o,n,p,r;e.__SV||(window.posthog=e,e._i=[],e.init=function(i,s,a){function g(t,e){var o=e.split(".");2==o.length&&(t=t[o[0]],e=o[1]),t[e]=function(){t.push([e].concat(Array.prototype.slice.call(arguments,0)))}}(p=t.createElement("script")).type="text/javascript",p.crossOrigin="anonymous",p.async=!0,p.src=s.api_host+"/static/array.js",(r=t.getElementsByTagName("script")[0]).parentNode.insertBefore(p,r);var u=e;for(void 0!==a?u=e[a]=[]:a="posthog",u.people=u.people||[],u.toString=function(t){var e="posthog";return"posthog"!==a&&(e+="."+a),t||(e+=" (stub)"),e},u.people.toString=function(){return u.toString(1)+".people (stub)"},o="init capture register register_once unregister opt_in_capturing opt_out_capturing has_opted_in_capturing has_opted_out_capturing reset isFeatureEnabled getFeatureFlag getFeatureFlagPayload reloadFeatureFlags group updateEarlyAccessFeatureEnrollment getEarlyAccessFeatures on onFeatureFlags onSessionId getSurveys getActiveMatchingSurveys renderSurvey canRenderSurvey identify setPersonProperties".split(" "),n=0;n<o.length;n++)g(u,o[n]);e._i.push([i,s,a])},e.__SV=1)}(document,window.posthog||[]);
+            window.posthog.init(mfTelemetryToken, {
+              api_host: '/api/m',
+              api_transport: 'fetch',
+              person_profiles: 'identified_only',
+              disable_compression: true,
+              autocapture: true,
+              capture_pageview: true,
+              capture_pageleave: true,
+              capture_dead_clicks: true,
+              capture_performance: { web_vitals: true },
+              disable_session_recording: true,
+              loaded: function (ph) {
+                ph.register({ site_slug: mfTelemetrySlug, site_domain: mfTelemetryDomain });
+                if (window.__mfSid) ph.register({ mf_sid: window.__mfSid });
+                if (window.__mfLp) ph.register({ mf_landing_path: window.__mfLp });
+                if (window.__mfAttr) ph.register({ mf_attr: window.__mfAttr });
+                for (var i = 0; i < capQ.length; i++) ph.capture(capQ[i][0], capQ[i][1], capQ[i][2]);
+                capQ = [];
+              },
+            });
+          }
+          ['scroll', 'pointerdown', 'keydown'].forEach(function (ev) { window.addEventListener(ev, initM, { once: true, passive: true }); });
+          setTimeout(initM, 1500);
+          var fTouched = {}, lastField = '', maxScr = 0, tabSw = 0, summarySent = false;
+          function onTrackRaw(raw) {
+            try {
+              if (typeof raw !== 'string' || !raw) return;
+              var d = JSON.parse(raw);
+              var t = String(d && d.type || '').trim();
+              if (!t || t === 'pageview' || t === 'not_found' || t === 'js_error') return;
+              var m = String(d.meta || '').replace(/\S+@\S+\.\S+/g, '[redacted]').slice(0, 80);
+              var pth = String(d.path || location.pathname).slice(0, 120);
+              cap('mf_' + t, { path: pth, meta: m, fields_touched: Object.keys(fTouched).length, last_field: lastField });
+              if (/^(tool_complete|poster_download|daily_complete|flag_quiz_complete)$/i.test(t)) emitTc({ source_event: t, path: pth, meta: m });
+            } catch (e) {}
+          }
+          if (window.fetch && !window.__mfPhFetchTap) {
+            window.__mfPhFetchTap = 1;
+            var _of = window.fetch;
+            window.fetch = function (a, b) {
+              try {
+                var u = typeof a === 'string' ? a : (a && (a.url || a.href)) || '';
+                if (u.indexOf('/api/track') !== -1 && b && typeof b.body === 'string') onTrackRaw(b.body);
+              } catch (e) {}
+              return _of.apply(this, arguments);
+            };
+          }
+          document.addEventListener('click', function (e) {
+            try {
+              var a = e.target && e.target.closest ? e.target.closest('a[href]') : null;
+              if (a) {
+                var h = a.getAttribute('href') || '';
+                if (/\/api\/go\?/i.test(h)) {
+                  cap('mf_outbound_cta', { href: h.slice(0, 180), label: (a.innerText || '').trim().slice(0, 60) }, { send_instantly: true });
+                }
+              }
+            } catch (err) {}
+          }, true);
+          window.addEventListener('scroll', function () { try { var dh = Math.max(1, document.documentElement.scrollHeight - window.innerHeight); var pct = Math.min(100, Math.round((window.scrollY / dh) * 100)); if (pct > maxScr) maxScr = pct; } catch (e) {} }, { passive: true });
+          document.addEventListener('visibilitychange', function () { if (document.hidden) tabSw++; });
+          function sendSummary() {
+            if (summarySent) return; summarySent = true;
+            if (maxScr >= 15 || tabSw > 0) cap('mf_engagement_summary', { path: location.pathname, max_scroll_pct: maxScr, tab_switches: tabSw }, { send_instantly: true });
+          }
+          document.addEventListener('visibilitychange', function () { if (document.hidden) sendSummary(); });
+          window.addEventListener('pagehide', sendSummary);
+        } catch (e) {}
+      })();
+    </script>
+    <script>
+      import { initUxFriction } from '../lib/ux-friction';
+      import { registerSiteWebMcp } from '../lib/webmcp-client';
+      initUxFriction();
+      registerSiteWebMcp();
+    </script>
+  </body>
+</html>

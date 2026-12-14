@@ -1,0 +1,61 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const effectiveDate = 'December 1, 2026';
+---
+
+<BaseLayout
+  title={`Terms of Service | ${SITE.name}`}
+  description={`Terms of Service for ${SITE.name}: free browser map usage, embed widget license, affiliate disclosure, acceptable use, and liability cap.`}
+  hideNextSteps={true}
+>
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm leading-relaxed text-[#5A6572]">
+    <header class="border-b border-[#E4DCCB] pb-5 space-y-2">
+      <span class="rm-badge">Legal Agreement</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">Terms of Service</h1>
+      <p class="text-xs font-mono-coord text-[#5A6572]">Effective Date: {effectiveDate} · Applies to {SITE.name} ({SITE.domain})</p>
+    </header>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">1. Acceptance of Terms</h2>
+      <p>
+        By accessing or using {SITE.name} (<strong>{SITE.domain}</strong>), you agree to these Terms of Service together with our{' '}
+        <a href="/privacy/" class="font-semibold text-[#0F3D5E] underline">Privacy Policy</a> and{' '}
+        <a href="/refund/" class="font-semibold text-[#0F3D5E] underline">Disclosure &amp; Refund Policy</a>.
+      </p>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">2. Free Access, Poster Exports &amp; Embed License</h2>
+      <p>
+        Core interactive maps, 1080×1080 / 1080×1920 PNG poster exports, daily geography quizzes, and <code>?embed=1</code> iframe widgets are provided free of charge for personal, classroom, journalistic, and internal business reference. You may not bulk-scrape, mirror, or redistribute {SITE.name} source code or full datasets as a competing web service.
+      </p>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">3. Advertising &amp; Affiliate Disclosure</h2>
+      <p>
+        {SITE.name} is reader-supported and displays contextual advertisements and clearly labeled affiliate partner links routed via <code>/api/go</code> with <code>rel="sponsored nofollow"</code>. Purchases on third-party sites are governed exclusively by those vendors’ terms and refund policies.
+      </p>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">4. User Conduct &amp; Breach Handling</h2>
+      <p>
+        You agree not to launch automated abusive traffic against our endpoints, circumvent rate limits, or misrepresent {SITE.name} educational cartography as legal boundary surveying. Where material abuse occurs, {SITE.name} may block abusive IPs or restrict access; appeals may be submitted within 14 days to{' '}
+        <a href={`mailto:${SITE.email}`} class="font-semibold text-[#0F3D5E] underline">{SITE.email}</a>.
+      </p>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">5. Educational Disclaimer &amp; Limitation of Liability</h2>
+      <p>
+        <strong>Informational Tool Only:</strong> {SITE.name} provides educational cartographic visualizations using simplified polygon outlines and published UN/Census area estimates; it is not intended for maritime navigation, legal land surveying, or geopolitical boundary disputes.
+      </p>
+      <p>
+        <strong>"AS IS" &amp; Liability Cap:</strong> {SITE.name} is provided <strong>"AS IS" and "AS AVAILABLE"</strong> without warranties of any kind. To the maximum extent permitted by law, our total aggregate liability for any claim arising from use of the site shall not exceed <strong>$10.00 USD</strong>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

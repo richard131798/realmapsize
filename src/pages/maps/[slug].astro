@@ -1,0 +1,196 @@
+---
+import BaseLayout from '../../layouts/BaseLayout.astro';
+import TrueSizeStage from '../../components/TrueSizeStage.astro';
+import AdSlot from '../../components/AdSlot.astro';
+import ContextualGearStrip from '../../components/ContextualGearStrip.astro';
+import { SITE } from '../../config/site';
+import { CARTOGRAPHY_GUIDES, type CartographyGuide } from '../../data/guides';
+import { COMPARISON_MAP } from '../../data/comparisons';
+import { TERRITORY_MAP } from '../../data/territories';
+
+export function getStaticPaths() {
+  return CARTOGRAPHY_GUIDES.map((guide) => ({
+    params: { slug: guide.slug },
+    props: { guide },
+  }));
+}
+
+interface Props {
+  guide: CartographyGuide;
+}
+
+const { guide } = Astro.props;
+const canonical = `${SITE.url}/maps/${guide.slug}/`;
+const heroB = TERRITORY_MAP.get(guide.heroCompare[1]);
+const relatedPairs = guide.relatedSlugs
+  .map((s) => COMPARISON_MAP.get(s))
+  .filter((x): x is NonNullable<typeof x> => Boolean(x));
+const otherGuides = CARTOGRAPHY_GUIDES.filter((g) => g.slug !== guide.slug);
+
+const breadcrumbLd = {
+  '@context': 'https://schema.org',
+  '@type': 'BreadcrumbList',
+  itemListElement: [
+    { '@type': 'ListItem', position: 1, name: SITE.name, item: `${SITE.url}/` },
+    { '@type': 'ListItem', position: 2, name: 'Maps Guides', item: `${SITE.url}/maps/` },
+    { '@type': 'ListItem', position: 3, name: guide.shortTitle, item: canonical },
+  ],
+};
+
+const articleLd = {
+  '@context': 'https://schema.org',
+  '@type': 'TechArticle',
+  headline: guide.shortTitle,
+  description: guide.description,
+  url: canonical,
+  image: `${SITE.url}/og-cover.png`,
+  dateModified: '2026-12-01',
+  author: { '@type': 'Organization', name: SITE.name },
+  publisher: { '@type': 'Organization', name: SITE.name },
+};
+
+const faqLd = {
+  '@context': 'https://schema.org',
+  '@type': 'FAQPage',
+  mainEntity: guide.faqs.map((f) => ({
+    '@type': 'Question',
+    name: f.q,
+    acceptedAnswer: { '@type': 'Answer', text: f.a },
+  })),
+};
+---
+
+<BaseLayout
+  title={guide.title}
+  description={guide.description}
+  canonical={canonical}
+  pageType="guide"
+  hideNextSteps={true}
+  jsonLd={[articleLd, breadcrumbLd, faqLd]}
+>
+  <section class="rm-graticule-bg border-b border-[#E4DCCB] pt-4 pb-6 sm:pt-7 sm:pb-8">
+    <div class="mx-auto max-w-4xl px-3 sm:px-6 space-y-2.5 mb-5">
+      <nav aria-label="Breadcrumb" class="flex flex-wrap items-center gap-1.5 font-mono-coord text-[11px] text-[#5A6572]">
+        <a href="/" class="hover:text-[#0F3D5E]">Home</a>
+        <span>/</span>
+        <a href="/maps/" class="hover:text-[#0F3D5E]">Maps</a>
+        <span>/</span>
+        <span class="text-[#0F3D5E] font-bold">{guide.shortTitle}</span>
+      </nav>
+      <div class="flex flex-wrap items-center gap-2">
+        <span class="rm-badge">{guide.category}</span>
+        <span class="font-mono-coord text-xs text-[#5A6572]">{guide.readMinutes} min read · Updated {guide.updated}</span>
+      </div>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C] leading-tight">
+        {guide.shortTitle}
+      </h1>
+      <p class="text-sm sm:text-base text-[#5A6572] leading-relaxed">
+        {guide.summary}
+      </p>
+    </div>
+
+    <TrueSizeStage
+      lang="en"
+      compact={true}
+      initialIds={guide.heroCompare}
+      initialOverlay={heroB ? [{ id: guide.heroCompare[0], lat: heroB.lat, lon: heroB.lon, rot: 0 }] : []}
+    />
+  </section>
+
+  <AdSlot slot="below-tool" />
+
+  <article class="mx-auto max-w-4xl px-3 py-8 sm:px-6 space-y-7">
+    {guide.sections.map((sec, sIdx) => (
+      <>
+        <section class="rm-card p-5 sm:p-6 space-y-4">
+          <h2 class="font-display text-2xl sm:text-3xl text-[#1A222C]">{sec.heading}</h2>
+          {sec.paragraphs.map((p) => (
+            <p class="text-sm sm:text-[15px] text-[#1A222C]/90 leading-relaxed">{p}</p>
+          ))}
+
+          {sec.table && (
+            <div class="overflow-x-auto pt-1">
+              <table class="w-full text-left border-collapse text-xs sm:text-sm">
+                <thead>
+                  <tr class="border-b border-[#E4DCCB] bg-[#F4EDE0] font-mono-coord text-[11px] uppercase text-[#0F3D5E]">
+                    {sec.table.headers.map((h) => (
+                      <th class="py-2.5 px-3">{h}</th>
+                    ))}
+                  </tr>
+                </thead>
+                <tbody class="divide-y divide-[#E4DCCB]">
+                  {sec.table.rows.map((row) => (
+                    <tr class="hover:bg-[#FBF7EE]">
+                      {row.map((cell, ci) => (
+                        <td class={ci === 0 ? 'py-2.5 px-3 font-semibold text-[#1A222C]' : 'py-2.5 px-3 font-mono-coord text-[#5A6572]'}>
+                          {cell}
+                        </td>
+                      ))}
+                    </tr>
+                  ))}
+                </tbody>
+              </table>
+            </div>
+          )}
+
+          {sec.bullets && (
+            <ul class="list-disc pl-5 space-y-2 text-xs sm:text-sm text-[#5A6572] leading-relaxed">
+              {sec.bullets.map((b) => (
+                <li>{b}</li>
+              ))}
+            </ul>
+          )}
+        </section>
+        {sIdx === 1 && <AdSlot slot="in-feed" />}
+      </>
+    ))}
+
+    <!-- Related Interactive Comparisons & Other Guides -->
+    <section class="rm-card p-5 sm:p-6 space-y-4">
+      <div class="flex flex-wrap items-center justify-between gap-2">
+        <h2 class="font-display text-2xl text-[#1A222C]">Try These Preloaded Comparisons</h2>
+        <a href="/compare/" class="rm-btn-primary px-3.5 py-1.5 text-xs">Open Full Comparator →</a>
+      </div>
+      <div class="grid grid-cols-1 sm:grid-cols-2 gap-2.5">
+        {relatedPairs.map((rp) => (
+          <a
+            href={`/size/${rp.slug}/`}
+            class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE] p-3 hover:border-[#0F3D5E] transition flex items-center justify-between gap-2"
+          >
+            <span class="text-xs sm:text-sm font-bold text-[#1A222C]">
+              {rp.a.flag} {rp.a.shortName} vs {rp.b.flag} {rp.b.shortName}
+            </span>
+            <span class="rm-badge rm-badge-terracotta">{rp.ratio}×</span>
+          </a>
+        ))}
+      </div>
+
+      <div class="pt-2 border-t border-[#E4DCCB] space-y-2">
+        <h3 class="font-display text-xl text-[#1A222C]">More Cartography Guides</h3>
+        <div class="flex flex-wrap gap-2">
+          {otherGuides.map((og) => (
+            <a href={`/maps/${og.slug}/`} class="rm-btn-secondary px-3 py-1.5 text-xs">
+              {og.shortTitle} →
+            </a>
+          ))}
+          <a href="/daily/" class="rm-btn-secondary px-3 py-1.5 text-xs">Daily Atlas Duel →</a>
+        </div>
+      </div>
+    </section>
+
+    <!-- FAQ -->
+    <section class="rm-card p-5 sm:p-6 space-y-3">
+      <h2 class="font-display text-2xl text-[#1A222C]">Frequently Asked Questions</h2>
+      <div class="space-y-2.5">
+        {guide.faqs.map((f) => (
+          <div class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE]/70 p-4 space-y-1">
+            <h3 class="font-sans text-sm sm:text-base font-bold text-[#1A222C]">{f.q}</h3>
+            <p class="text-xs sm:text-sm text-[#5A6572] leading-relaxed">{f.a}</p>
+          </div>
+        ))}
+      </div>
+    </section>
+  </article>
+
+  <ContextualGearStrip lang="en" context="guide" />
+</BaseLayout>

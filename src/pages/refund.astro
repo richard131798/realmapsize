@@ -1,0 +1,42 @@
+---
+import BaseLayout from '../layouts/BaseLayout.astro';
+import { SITE } from '../config/site';
+
+const effectiveDate = 'December 1, 2026';
+---
+
+<BaseLayout
+  title={`Affiliate Disclosure & Refund Policy | ${SITE.name}`}
+  description={`Editorial transparency, FTC affiliate disclosure, and third-party refund information for free tools on ${SITE.name}.`}
+  hideNextSteps={true}
+>
+  <article class="mx-auto max-w-3xl px-4 py-12 sm:px-6 space-y-6 text-sm leading-relaxed text-[#5A6572]">
+    <header class="border-b border-[#E4DCCB] pb-5 space-y-2">
+      <span class="rm-badge">Transparency &amp; Reader Support</span>
+      <h1 class="font-display text-3xl sm:text-5xl text-[#1A222C]">Editorial Disclosure &amp; Refund Policy</h1>
+      <p class="text-xs font-mono-coord text-[#5A6572]">Effective Date: {effectiveDate} · Applies to {SITE.name} ({SITE.domain})</p>
+    </header>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">1. 100% Free-to-Use Service (No Direct Billing)</h2>
+      <p>
+        {SITE.name} provides interactive country-size overlays, 1080×1920 PNG poster exports, Daily Atlas Duel, World Flag &amp; Area Blitz, and embeddable widgets completely free of charge. Because {SITE.domain} does not collect direct payments or subscriptions, no cancellation or direct refund request is needed.
+      </p>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">2. FTC Affiliate &amp; Advertising Disclosure</h2>
+      <p>
+        To keep {SITE.name} free and fast, select pages include display advertisements and clearly labeled partner recommendations routed via <code>/api/go</code> with <code>rel="sponsored nofollow"</code>. When you purchase a travel eSIM, VPN, hotel stay, insurance policy, or print atlas through a partner link, we may earn a small referral commission at zero additional cost to you.
+      </p>
+    </section>
+
+    <section class="rm-card p-5 space-y-2.5">
+      <h2 class="font-display text-2xl text-[#1A222C]">3. Third-Party Purchases &amp; Support</h2>
+      <p>
+        Any refund, cancellation, or billing inquiry for a product purchased on an external partner website is handled directly by that merchant under their published policy. For site feedback or corrections, contact{' '}
+        <a href={`mailto:${SITE.email}`} class="font-semibold text-[#0F3D5E] underline">{SITE.email}</a>.
+      </p>
+    </section>
+  </article>
+</BaseLayout>

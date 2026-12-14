@@ -1,0 +1,171 @@
+@import "tailwindcss";
+
+@layer base {
+  :root {
+    --mf-bg: #FBF7EE;
+    --mf-surface: #FFFFFF;
+    --mf-surface-alt: #F4EDE0;
+    --mf-ink: #1A222C;
+    --mf-muted: #5A6572;
+    --mf-accent: #0F3D5E;
+    --mf-accent-ink: #FFFFFF;
+    --mf-terracotta: #C84B31;
+    --mf-pine: #14532D;
+    --mf-border: #E4DCCB;
+    --mf-radius: 10px;
+    --mf-font-sans: 'Plus Jakarta Sans', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    --mf-font-display: 'Instrument Serif', Georgia, 'Times New Roman', serif;
+    --mf-font-mono: 'JetBrains Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
+
+    /* Backwards-compatible aliases */
+    --bg-ivory: var(--mf-bg);
+    --bg-paper: var(--mf-surface);
+    --ink-primary: var(--mf-ink);
+    --ink-muted: var(--mf-muted);
+    --accent-sage: var(--mf-pine);
+    --accent-gold: var(--mf-terracotta);
+    --border-warm: var(--mf-border);
+  }
+
+  html {
+    background-color: var(--mf-bg);
+    color: var(--mf-ink);
+    scroll-behavior: smooth;
+    font-family: var(--mf-font-sans);
+  }
+
+  h1, h2, h3, .font-display, .font-serif-display {
+    font-family: var(--mf-font-display);
+    letter-spacing: -0.01em;
+  }
+}
+
+@layer components {
+  .font-mono-coord {
+    font-family: var(--mf-font-mono);
+    font-variant-numeric: tabular-nums;
+  }
+
+  .rm-badge {
+    display: inline-flex;
+    flex-wrap: wrap;
+    align-items: center;
+    gap: 0.35rem;
+    max-width: 100%;
+    padding: 0.2rem 0.6rem;
+    border-radius: 9999px;
+    border: 1px solid var(--mf-border);
+    background: var(--mf-surface-alt);
+    color: var(--mf-accent);
+    font-family: var(--mf-font-mono);
+    font-size: 0.7rem;
+    font-weight: 700;
+    letter-spacing: 0.04em;
+    text-transform: uppercase;
+    white-space: normal;
+  }
+
+  .rm-badge-terracotta {
+    background: #FDF1ED;
+    border-color: #F2CFC4;
+    color: #C84B31;
+  }
+
+  .rm-badge-pine {
+    background: #ECF5EE;
+    border-color: #C4DFCB;
+    color: #14532D;
+  }
+
+  .rm-card,
+  .mf-card,
+  .paper-card {
+    background: var(--mf-surface);
+    border: 1px solid var(--mf-border);
+    border-radius: var(--mf-radius);
+    box-shadow: 0 1px 3px rgba(15, 61, 94, 0.05);
+  }
+
+  .rm-card-hover:hover,
+  .mf-card:hover,
+  .paper-card:hover {
+    border-color: var(--mf-accent);
+  }
+
+  .rm-btn-primary,
+  .mf-btn-primary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    background: var(--mf-accent);
+    color: var(--mf-accent-ink);
+    border: 1px solid var(--mf-accent);
+    border-radius: 8px;
+    font-weight: 600;
+    transition: background-color 0.15s ease, transform 0.1s ease;
+  }
+
+  .rm-btn-primary:hover,
+  .mf-btn-primary:hover {
+    background: #0B2E48;
+  }
+
+  .rm-btn-secondary {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    background: var(--mf-surface);
+    color: var(--mf-ink);
+    border: 1px solid var(--mf-border);
+    border-radius: 8px;
+    font-weight: 600;
+    transition: border-color 0.15s ease, background-color 0.15s ease;
+  }
+
+  .rm-btn-secondary:hover {
+    border-color: var(--mf-accent);
+    background: var(--mf-surface-alt);
+  }
+
+  .rm-btn-terracotta {
+    display: inline-flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    background: #C84B31;
+    color: #FFFFFF;
+    border: 1px solid #C84B31;
+    border-radius: 8px;
+    font-weight: 600;
+    transition: filter 0.15s ease;
+  }
+
+  .rm-btn-terracotta:hover {
+    filter: brightness(0.92);
+  }
+
+  .rm-graticule-bg {
+    background-color: var(--mf-bg);
+    background-image:
+      linear-gradient(to right, rgba(15, 61, 94, 0.045) 1px, transparent 1px),
+      linear-gradient(to bottom, rgba(15, 61, 94, 0.045) 1px, transparent 1px);
+    background-size: 32px 32px;
+  }
+}
+
+html.mf-embed .mf-ad-slot,
+html.mf-embed [data-mf-ad-slot] {
+  display: none !important;
+}
+
+@media print {
+  header, footer, nav, .no-print, button, select, input[type="search"] {
+    display: none !important;
+  }
+  html, body {
+    background: #FFFFFF !important;
+    color: #1A222C !important;
+  }
+}

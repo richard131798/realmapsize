@@ -1,0 +1,418 @@
+---
+import { LOCALES, LOCALE_EXTRAS, type LocaleCode } from '../data/locales';
+
+interface Props {
+  lang?: LocaleCode;
+}
+
+const { lang = 'en' } = Astro.props;
+const loc = LOCALES[lang] || LOCALES.en;
+const extra = LOCALE_EXTRAS[lang] || LOCALE_EXTRAS.en;
+---
+
+<div
+  data-rm-poster-modal
+  class="fixed inset-0 z-50 hidden items-center justify-center bg-[#1A222C]/70 p-3 sm:p-6 backdrop-blur-xs"
+  role="dialog"
+  aria-modal="true"
+  aria-labelledby="rm-poster-heading"
+>
+  <div class="w-full max-w-2xl rounded-xl border border-[#E4DCCB] bg-[#FBF7EE] shadow-2xl overflow-hidden max-h-[92vh] flex flex-col">
+    <div class="flex items-center justify-between border-b border-[#E4DCCB] bg-[#FFFFFF] px-4 py-3">
+      <div>
+        <h2 id="rm-poster-heading" class="font-display text-xl text-[#1A222C]">{loc.poster.title}</h2>
+        <p class="text-xs text-[#5A6572]">{loc.poster.subtitle}</p>
+      </div>
+      <button
+        type="button"
+        data-rm-poster-close
+        class="rounded-lg border border-[#E4DCCB] bg-[#FBF7EE] px-2.5 py-1 text-xs font-bold text-[#1A222C] hover:border-[#0F3D5E]"
+      >
+        ✕ {loc.poster.close}
+      </button>
+    </div>
+
+    <div class="p-4 space-y-3 overflow-y-auto">
+      <div class="flex flex-wrap items-center gap-2">
+        <button type="button" data-rm-aspect="1:1" class="rm-btn-primary px-3 py-1.5 text-xs">
+          {loc.poster.ratioSquare}
+        </button>
+        <button type="button" data-rm-aspect="9:16" class="rm-btn-secondary px-3 py-1.5 text-xs">
+          {loc.poster.ratioStory}
+        </button>
+      </div>
+
+      <div class="flex justify-center rounded-lg border border-[#E4DCCB] bg-[#F4EDE0] p-3">
+        <canvas
+          data-rm-poster-canvas
+          class="max-h-[48vh] w-auto rounded shadow-md border border-[#E4DCCB]"
+        ></canvas>
+      </div>
+
+      <div class="flex flex-wrap items-center justify-end gap-2 pt-1">
+        <button type="button" data-rm-poster-copy class="rm-btn-secondary px-3 py-2 text-xs">
+          📋 {loc.poster.copySummary}
+        </button>
+        <button type="button" data-rm-poster-dl class="rm-btn-terracotta px-4 py-2 text-xs">
+          ⬇ {loc.poster.downloadPng}
+        </button>
+      </div>
+    </div>
+  </div>
+</div>
+
+<script is:inline define:vars={{ posterCopy: loc.poster, extraCopy: extra, stageCopy: loc.stage, posterLang: lang }}>
+  (function () {
+    var modal = document.querySelector('[data-rm-poster-modal]');
+    if (!modal || modal.dataset.booted) return;
+    modal.dataset.booted = '1';
+
+    var canvas = modal.querySelector('[data-rm-poster-canvas]');
+    var ctx = canvas.getContext('2d');
+    var aspect = '1:1';
+    var state = { territories: [], unit: 'km2', shareUrl: '' };
+
+    function fmtArea(t, unit) {
+      return unit === 'sqmi'
+        ? Math.round(t.areaSqMi).toLocaleString('en-US') + ' ' + stageCopy.unitSqMi
+        : Math.round(t.areaKm2).toLocaleString('en-US') + ' ' + stageCopy.unitKm2;
+    }
+
+    // Fit text horizontally by stepping down font size cleanly (works for both Latin and CJK)
+    function drawFittedText(text, x, y, maxW, startSize, minSize, fontTemplate, align) {
+      var size = startSize;
+      ctx.textAlign = align || 'left';
+      while (size > minSize) {
+        ctx.font = fontTemplate.replace('{S}', String(size));
+        if (ctx.measureText(text).width <= maxW) break;
+        size -= 2;
+      }
+      ctx.font = fontTemplate.replace('{S}', String(size));
+      // Character-level fallback truncation if still overflowing at minSize
+      var out = text;
+      if (ctx.measureText(out).width > maxW) {
+        while (out.length > 2 && ctx.measureText(out + '…').width > maxW) {
+          out = out.slice(0, -1);
+        }
+        out += '…';
+      }
+      ctx.fillText(out, x, y);
+      ctx.textAlign = 'left';
+    }
+
+    // Equal-area local tangent plane normalization honoring active rotation (rot) AND dragged overlay offsets!
+    function normalizePolys(territories) {
+      var RAD = Math.PI / 180;
+      // Check if territories are dragged near each other (e.g. Japan on US East Coast) to preserve relative overlay layout
+      var bench = territories[0];
+      for (var bi = 1; bi < territories.length; bi++) {
+        if (territories[bi].areaKm2 > bench.areaKm2) bench = territories[bi];
+      }
+      var benchLon = bench && bench.currentLon !== undefined ? bench.currentLon : (bench ? bench.lon : 0);
+      var benchLat = bench && bench.currentLat !== undefined ? bench.currentLat : (bench ? bench.lat : 0);
+      var cosBench = Math.max(0.2, Math.cos(benchLat * RAD));
+
+      var useRelative = territories.length >= 2;
+      if (useRelative) {
+        for (var ci = 0; ci < territories.length; ci++) {
+          var ct = territories[ci];
+          var clat = ct.currentLat !== undefined ? ct.currentLat : ct.lat;
+          var clon = ct.currentLon !== undefined ? ct.currentLon : ct.lon;
+          var dLon = Math.abs(clon - benchLon) * cosBench;
+          var dLat = Math.abs(clat - benchLat);
+          if (dLon > 42 || dLat > 38) {
+            useRelative = false;
+            break;
+          }
+        }
+      }
+
+      var items = [];
+      for (var i = 0; i < territories.length; i++) {
+        var t = territories[i];
+        var rotRad = (t.rot || 0) * RAD;
+        var cosR = Math.cos(rotRad);
+        var sinR = Math.sin(rotRad);
+        var offX = 0;
+        var offY = 0;
+        if (useRelative && t !== bench) {
+          var tLon = t.currentLon !== undefined ? t.currentLon : t.lon;
+          var tLat = t.currentLat !== undefined ? t.currentLat : t.lat;
+          offX = (tLon - benchLon) * cosBench;
+          offY = -(tLat - benchLat);
+        }
+
+        var minX = 1e9, maxX = -1e9, minY = 1e9, maxY = -1e9;
+        var rings = [];
+        for (var r = 0; r < t.polygons.length; r++) {
+          var ring = t.polygons[r];
+          var pts = [];
+          for (var p = 0; p < ring.length; p++) {
+            var dEast = (ring[p][0] - t.lon) * Math.cos(ring[p][1] * RAD);
+            var dNorth = ring[p][1] - t.lat;
+            var rx = dEast * cosR - dNorth * sinR + offX;
+            var ry = -(dEast * sinR + dNorth * cosR) + offY;
+            if (rx < minX) minX = rx;
+            if (rx > maxX) maxX = rx;
+            if (ry < minY) minY = ry;
+            if (ry > maxY) maxY = ry;
+            pts.push([rx, ry]);
+          }
+          rings.push(pts);
+        }
+        items.push({
+          t: t,
+          rings: rings,
+          minX: minX,
+          maxX: maxX,
+          minY: minY,
+          maxY: maxY,
+          w: Math.max(0.5, maxX - minX),
+          h: Math.max(0.5, maxY - minY),
+          cx: (minX + maxX) / 2,
+          cy: (minY + maxY) / 2,
+          useRelative: useRelative,
+        });
+      }
+      return { items: items, useRelative: useRelative };
+    }
+
+    function renderPoster() {
+      var W = 1080;
+      var H = aspect === '9:16' ? 1920 : 1080;
+      canvas.width = W;
+      canvas.height = H;
+
+      // Cartographic Parchment Base
+      ctx.fillStyle = '#FBF7EE';
+      ctx.fillRect(0, 0, W, H);
+
+      // Subtle Graticule Grid
+      ctx.strokeStyle = 'rgba(15, 61, 94, 0.06)';
+      ctx.lineWidth = 1.5;
+      for (var gx = 0; gx <= W; gx += 60) {
+        ctx.beginPath(); ctx.moveTo(gx, 0); ctx.lineTo(gx, H); ctx.stroke();
+      }
+      for (var gy = 0; gy <= H; gy += 60) {
+        ctx.beginPath(); ctx.moveTo(0, gy); ctx.lineTo(W, gy); ctx.stroke();
+      }
+
+      // Double Atlas Border
+      ctx.strokeStyle = '#0F3D5E';
+      ctx.lineWidth = 4;
+      ctx.strokeRect(36, 36, W - 72, H - 72);
+      ctx.strokeStyle = '#C84B31';
+      ctx.lineWidth = 1.5;
+      ctx.strokeRect(46, 46, W - 92, H - 92);
+
+      // Header
+      var maxTextW = W - 152;
+      ctx.fillStyle = '#0F3D5E';
+      drawFittedText(posterCopy.trueScaleHeader, 76, 102, maxTextW, 20, 14, '700 {S}px "JetBrains Mono", monospace', 'left');
+
+      var list = state.territories.slice(0, 4);
+      var headline = list.map(function (x) { return x.shortName || x.name; }).join(' vs ') || 'RealMapSize';
+      ctx.fillStyle = '#1A222C';
+      drawFittedText(headline, 76, 168, maxTextW, 56, 26, '700 {S}px Georgia, "Plus Jakarta Sans", sans-serif', 'left');
+
+      ctx.fillStyle = '#5A6572';
+      drawFittedText(posterCopy.mercatorNote, 76, 206, maxTextW, 22, 15, '600 {S}px "Plus Jakarta Sans", sans-serif', 'left');
+
+      // Dynamic layout budget so 1, 2, 3, or 4 territories NEVER collide with bottom banner!
+      var n = Math.max(1, list.length);
+      var stageX = 76;
+      var stageY = 232;
+      var stageW = W - 152;
+      var callTop = H - 156;
+      var barStep, barH, stageH;
+      if (aspect === '9:16') {
+        barStep = n >= 4 ? 104 : 122;
+        barH = 20;
+        stageH = 920;
+      } else {
+        barStep = n >= 4 ? 50 : n === 3 ? 58 : 72;
+        barH = n >= 4 ? 14 : 18;
+        var barsNeed = n * barStep + 26;
+        stageH = Math.max(360, Math.min(460, callTop - stageY - barsNeed - 22));
+      }
+
+      ctx.fillStyle = '#FFFFFF';
+      ctx.strokeStyle = '#E4DCCB';
+      ctx.lineWidth = 2;
+      ctx.fillRect(stageX, stageY, stageW, stageH);
+      ctx.strokeRect(stageX, stageY, stageW, stageH);
+
+      // Draw normalized equal-area outlines at identical scale!
+      var normPack = normalizePolys(list);
+      var norm = normPack.items;
+      if (norm.length) {
+        var midX = stageX + stageW / 2;
+        var midY = stageY + stageH / 2;
+        var scale, gCx, gCy;
+
+        if (normPack.useRelative) {
+          var gMinX = 1e9, gMaxX = -1e9, gMinY = 1e9, gMaxY = -1e9;
+          norm.forEach(function (it) {
+            if (it.minX < gMinX) gMinX = it.minX;
+            if (it.maxX > gMaxX) gMaxX = it.maxX;
+            if (it.minY < gMinY) gMinY = it.minY;
+            if (it.maxY > gMaxY) gMaxY = it.maxY;
+          });
+          scale = Math.min((stageW * 0.82) / Math.max(0.5, gMaxX - gMinX), (stageH * 0.8) / Math.max(0.5, gMaxY - gMinY));
+          gCx = (gMinX + gMaxX) / 2;
+          gCy = (gMinY + gMaxY) / 2;
+        } else {
+          var maxDimW = 0, maxDimH = 0;
+          norm.forEach(function (it) {
+            maxDimW = Math.max(maxDimW, it.w);
+            maxDimH = Math.max(maxDimH, it.h);
+          });
+          scale = Math.min((stageW * 0.8) / maxDimW, (stageH * 0.76) / maxDimH);
+        }
+
+        // Draw largest first so smaller overlays sit crisply on top
+        var sorted = norm.slice().sort(function (a, b) { return b.t.areaKm2 - a.t.areaKm2; });
+        sorted.forEach(function (item) {
+          ctx.fillStyle = item.t.colorHex ? item.t.colorHex + '4D' : 'rgba(15,61,94,0.32)';
+          ctx.strokeStyle = item.t.colorHex || '#0F3D5E';
+          ctx.lineWidth = 3.5;
+          var ox = normPack.useRelative ? gCx : item.cx;
+          var oy = normPack.useRelative ? gCy : item.cy;
+          item.rings.forEach(function (ring) {
+            ctx.beginPath();
+            ring.forEach(function (pt, idx) {
+              var px = midX + (pt[0] - ox) * scale;
+              var py = midY + (pt[1] - oy) * scale;
+              if (idx === 0) ctx.moveTo(px, py);
+              else ctx.lineTo(px, py);
+            });
+            ctx.closePath();
+            ctx.fill();
+            ctx.stroke();
+          });
+        });
+      }
+
+      // Metrics & Area Bars below stage
+      var barY = stageY + stageH + (n >= 4 && aspect === '1:1' ? 38 : 48);
+      var maxArea = Math.max.apply(null, list.map(function (x) { return x.areaKm2; }).concat([1]));
+      var labelFontSize = n >= 4 && aspect === '1:1' ? 22 : 26;
+      var areaFontSize = n >= 4 && aspect === '1:1' ? 20 : 23;
+      list.forEach(function (t, i) {
+        var y = barY + i * barStep;
+        ctx.fillStyle = '#1A222C';
+        drawFittedText(t.name, 76, y, maxTextW * 0.62, labelFontSize, 16, '700 {S}px "Plus Jakarta Sans", sans-serif', 'left');
+
+        ctx.fillStyle = '#0F3D5E';
+        drawFittedText(fmtArea(t, state.unit), W - 76, y, maxTextW * 0.36, areaFontSize, 15, '700 {S}px "JetBrains Mono", monospace', 'right');
+
+        var fullBarW = W - 152;
+        var bw = Math.max(24, (t.areaKm2 / maxArea) * fullBarW);
+        var rectY = y + (n >= 4 && aspect === '1:1' ? 10 : 12);
+        ctx.fillStyle = '#E4DCCB';
+        ctx.fillRect(76, rectY, fullBarW, barH);
+        ctx.fillStyle = t.colorHex || '#0F3D5E';
+        ctx.fillRect(76, rectY, bw, barH);
+      });
+
+      if (list.length >= 2) {
+        var sortedByArea = list.slice().sort(function (a, b) { return b.areaKm2 - a.areaKm2; });
+        var big = sortedByArea[0];
+        var small = sortedByArea[sortedByArea.length - 1];
+        var ratio = (big.areaKm2 / small.areaKm2).toFixed(2);
+        var bannerText =
+          extraCopy.ratioTemplate
+            .replace(/\{big\}/g, big.name)
+            .replace(/\{small\}/g, small.name)
+            .replace(/\{r\}/g, ratio) +
+          ' · ' + extraCopy.posterTrueArea;
+        ctx.fillStyle = '#0F3D5E';
+        ctx.fillRect(76, callTop, W - 152, 56);
+        ctx.fillStyle = '#FBF7EE';
+        drawFittedText(bannerText, W / 2, callTop + 36, W - 184, 23, 15, '700 {S}px "JetBrains Mono", "Plus Jakarta Sans", sans-serif', 'center');
+      }
+
+      // Footer
+      ctx.fillStyle = '#5A6572';
+      drawFittedText(posterCopy.footerLine, 76, H - 64, maxTextW, 19, 14, '700 {S}px "JetBrains Mono", "Plus Jakarta Sans", sans-serif', 'left');
+    }
+
+    function openModal(detail) {
+      state = detail || { territories: [], unit: 'km2', shareUrl: '' };
+      modal.classList.remove('hidden');
+      modal.classList.add('flex');
+      renderPoster();
+    }
+
+    function closeModal() {
+      modal.classList.add('hidden');
+      modal.classList.remove('flex');
+    }
+
+    window.addEventListener('rm:open-poster', function (ev) { openModal(ev.detail); });
+    modal.querySelector('[data-rm-poster-close]').addEventListener('click', closeModal);
+    modal.addEventListener('click', function (ev) { if (ev.target === modal) closeModal(); });
+    document.addEventListener('keydown', function (ev) { if (ev.key === 'Escape') closeModal(); });
+
+    modal.querySelectorAll('[data-rm-aspect]').forEach(function (btn) {
+      btn.addEventListener('click', function () {
+        aspect = btn.dataset.rmAspect === '9:16' ? '9:16' : '1:1';
+        modal.querySelectorAll('[data-rm-aspect]').forEach(function (b) {
+          b.className = b.dataset.rmAspect === aspect ? 'rm-btn-primary px-3 py-1.5 text-xs' : 'rm-btn-secondary px-3 py-1.5 text-xs';
+        });
+        renderPoster();
+      });
+    });
+
+    modal.querySelector('[data-rm-poster-dl]').addEventListener('click', function () {
+      var slug = state.territories.map(function (x) { return x.id; }).join('-vs-') || 'atlas';
+      var a = document.createElement('a');
+      a.download = 'realmapsize-' + slug + '-' + aspect.replace(':', 'x') + '.png';
+      a.href = canvas.toDataURL('image/png');
+      a.click();
+      if (window.mfTrack) window.mfTrack('poster_download', slug + ':' + aspect);
+    });
+
+    function fallbackCopyText(value) {
+      try {
+        var ta = document.createElement('textarea');
+        ta.value = value;
+        ta.setAttribute('readonly', '');
+        ta.style.position = 'fixed';
+        ta.style.opacity = '0';
+        ta.style.pointerEvents = 'none';
+        document.body.appendChild(ta);
+        ta.select();
+        ta.setSelectionRange(0, value.length);
+        var ok = document.execCommand('copy');
+        document.body.removeChild(ta);
+        return Boolean(ok);
+      } catch (e) {
+        return false;
+      }
+    }
+    function safeCopyText(text) {
+      var value = String(text == null ? '' : text);
+      if (!value) return Promise.resolve(false);
+      if (navigator.clipboard && typeof navigator.clipboard.writeText === 'function') {
+        return navigator.clipboard.writeText(value).then(
+          function () { return true; },
+          function () { return fallbackCopyText(value); }
+        );
+      }
+      return Promise.resolve(fallbackCopyText(value));
+    }
+
+    var copyBtn = modal.querySelector('[data-rm-poster-copy]');
+    copyBtn.addEventListener('click', function () {
+      var lines = ['🗺️ RealMapSize — ' + posterCopy.trueScaleHeader];
+      state.territories.forEach(function (t) { lines.push(t.flag + ' ' + t.name + ': ' + fmtArea(t, state.unit)); });
+      var url = state.shareUrl || (location.origin + (posterLang !== 'en' ? '/' + posterLang + '/' : '/compare/') + '?compare=' + state.territories.map(function (x) { return x.id; }).join(','));
+      lines.push(url);
+      safeCopyText(lines.join('\n'));
+      var orig = copyBtn.textContent;
+      copyBtn.textContent = '✓';
+      setTimeout(function () { copyBtn.textContent = orig; }, 1500);
+    });
+  })();
+</script>
